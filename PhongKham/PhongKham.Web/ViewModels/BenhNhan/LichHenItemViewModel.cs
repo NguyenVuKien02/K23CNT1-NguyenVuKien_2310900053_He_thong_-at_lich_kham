@@ -1,0 +1,54 @@
+using PhongKham.Common.Enums;
+
+namespace PhongKham.Web.ViewModels.BenhNhan;
+
+public class LichHenItemViewModel
+{
+    public int Id { get; set; }
+
+    public string MaLichHen { get; set; } = string.Empty;
+
+    public int DoctorId { get; set; }
+
+    public string DoctorName { get; set; } = string.Empty;
+
+    public string? DoctorDegree { get; set; }
+
+    public string? DoctorAvatarUrl { get; set; }
+
+    public string SpecialtyName { get; set; } = string.Empty;
+
+    public decimal ConsultationFee { get; set; }
+
+    public string TenCa { get; set; } = string.Empty;
+
+    public DateOnly NgayHen { get; set; }
+
+    public TimeOnly GioBatDau { get; set; }
+
+    public TimeOnly GioKetThuc { get; set; }
+
+    public string? LyDoKham { get; set; }
+
+    public string? LyDoHuy { get; set; }
+
+    public HinhThucDat HinhThucDat { get; set; }
+
+    public TrangThaiLichHen TrangThai { get; set; }
+
+    public int? SoThuTu { get; set; }
+
+    public DateTime NgayTao { get; set; }
+
+    public bool CoPhieuKham { get; set; }
+
+    public bool CoDanhGia { get; set; }
+
+    public bool CoTheHuy { get; set; }
+
+    public bool CoTheDoiLich { get; set; }
+
+    public string DoctorDisplayName => string.IsNullOrWhiteSpace(DoctorDegree)
+        ? DoctorName
+        : $"{DoctorDegree} {DoctorName}";
+}

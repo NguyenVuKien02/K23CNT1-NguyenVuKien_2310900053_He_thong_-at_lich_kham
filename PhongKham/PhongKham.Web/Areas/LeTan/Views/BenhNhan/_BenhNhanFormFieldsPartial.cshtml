@@ -1,0 +1,65 @@
+@model BenhNhanFormViewModel
+@{
+    var todayIso = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+}
+
+<h3 class="h6 fw-bold text-primary mb-3">1. Thông tin hành chính</h3>
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <label asp-for="FullName" class="form-label fw-medium">Họ và tên <span class="text-danger">*</span></label>
+        <input asp-for="FullName" class="form-control" placeholder="Nguyễn Văn A" />
+        <span asp-validation-for="FullName" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-3">
+        <label asp-for="DateOfBirth" class="form-label fw-medium">Ngày sinh</label>
+        <input asp-for="DateOfBirth" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" max="@todayIso" />
+        <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-3">
+        <label asp-for="Gender" class="form-label fw-medium">Giới tính</label>
+        <select asp-for="Gender" class="form-select">
+            <option value="">-- Chọn --</option>
+            <option value="@GioiTinh.Nam">Nam</option>
+            <option value="@GioiTinh.Nu">Nữ</option>
+            <option value="@GioiTinh.Khac">Khác</option>
+        </select>
+        <span asp-validation-for="Gender" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <label asp-for="Phone" class="form-label fw-medium">Số điện thoại</label>
+        <input asp-for="Phone" class="form-control" placeholder="09xxxxxxxx" />
+        <span asp-validation-for="Phone" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-4">
+        <label asp-for="IdentityNumber" class="form-label fw-medium">Số CCCD/CMND</label>
+        <input asp-for="IdentityNumber" class="form-control" placeholder="079xxxxxxxxx" />
+        <span asp-validation-for="IdentityNumber" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-4">
+        <label asp-for="Email" class="form-label fw-medium">Email</label>
+        <input asp-for="Email" type="email" class="form-control" placeholder="benhnhan@email.com" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Address" class="form-label fw-medium">Địa chỉ</label>
+        <input asp-for="Address" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện..." />
+        <span asp-validation-for="Address" class="text-danger small"></span>
+    </div>
+</div>
+
+<hr class="my-4" />
+<h3 class="h6 fw-bold text-primary mb-3">2. Liên hệ khẩn cấp (Hồ sơ bệnh án)</h3>
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <label asp-for="NguoiLienHe" class="form-label fw-medium">Tên người liên hệ</label>
+        <input asp-for="NguoiLienHe" class="form-control" placeholder="Người thân / người giám hộ" />
+        <span asp-validation-for="NguoiLienHe" class="text-danger small"></span>
+    </div>
+    <div class="col-12 col-md-6">
+        <label asp-for="SdtNguoiLienHe" class="form-label fw-medium">SĐT người liên hệ</label>
+        <input asp-for="SdtNguoiLienHe" class="form-control" placeholder="09xxxxxxxx" />
+        <span asp-validation-for="SdtNguoiLienHe" class="text-danger small"></span>
+    </div>
+</div>

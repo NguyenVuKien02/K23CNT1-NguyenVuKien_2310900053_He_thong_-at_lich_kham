@@ -1,13 +1,236 @@
+@model DanhSachChoIndexViewModel
 @{
-    ViewData["Title"] = "Danh sách chờ khám";
+    ViewData["Title"] = "Danh sách chờ hôm nay";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">
+            Danh sách chờ khám — @EnumDisplayHelper.TenThuTrongTuan(Model.NgayHienTai.DayOfWeek), @Model.NgayHienTai.ToString("dd/MM/yyyy")
+        </h2>
+        <p class="text-muted small mb-0">
+            BS. <strong class="text-dark">@Model.DoctorName</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.SpecialtyName))
+            {
+                <span>• @Model.SpecialtyName</span>
+            }
+            <span>• Chỉ hiển thị bệnh nhân thuộc lịch của bạn đã check-in, sắp xếp theo số thứ tự.</span>
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="BacSi" asp-controller="PhieuKham" asp-action="Index" class="btn btn-outline-primary">
+            <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+            <span>Danh sách phiếu khám</span>
+        </a>
+    </div>
+</div>
+
+<!-- Thống kê nhanh trong ngày -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="small text-muted">Đang chờ khám (Đã check-in)</div>
+                    <div class="h3 fw-bold mb-0" style="color: var(--pk-secondary);">@Model.DanhSachCho.Count</div>
+                </div>
+                <span class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                      style="width: 48px; height: 48px; background-color: #E6F6F6; color: var(--pk-secondary);">
+                    <i class="bi bi-people-fill fs-4" aria-hidden="true"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="small text-muted">Đang khám hôm nay</div>
+                    <div class="h3 fw-bold mb-0" style="color: var(--pk-purple);">@Model.DanhSachDangKham.Count</div>
+                </div>
+                <span class="rounded-circle d-inline-flex align-items-center justify-content-center"
+                      style="width: 48px; height: 48px; background-color: #F2ECFA; color: var(--pk-purple);">
+                    <i class="bi bi-heart-pulse-fill fs-4" aria-hidden="true"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.DanhSachDangKham.Count > 0)
+{
+    <div class="card border-primary mb-4">
+        <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+            <h3 class="h6 fw-bold mb-0 text-primary d-flex align-items-center gap-2">
+                <i class="bi bi-activity" aria-hidden="true"></i>
+                <span>Ca đang khám dở (@Model.DanhSachDangKham.Count)</span>
+            </h3>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 85px;">STT</th>
+                        <th>Mã lịch / Phiếu</th>
+                        <th>Bệnh nhân</th>
+                        <th>Khung giờ</th>
+                        <th>Lý do khám</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.DanhSachDangKham)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge rounded-pill pk-status-badge pk-status-dang-kham">
+                                    #@(item.SoThuTu?.ToString() ?? "—")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.MaLichHen</div>
+                                @if (!string.IsNullOrWhiteSpace(item.MaPhieuKham))
+                                {
+                                    <div class="small text-primary">@item.MaPhieuKham</div>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.PatientName</div>
+                                <div class="small text-muted">
+                                    @item.PatientCode
+                                    @if (!string.IsNullOrWhiteSpace(item.PatientPhone))
+                                    {
+                                        <span>• @item.PatientPhone</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-medium">@item.GioBatDau.ToString("HH:mm") – @item.GioKetThuc.ToString("HH:mm")</div>
+                                <div class="small text-muted">@item.TenCa</div>
+                            </td>
+                            <td style="max-width: 260px;">
+                                <span class="small text-dark">@(string.IsNullOrWhiteSpace(item.LyDoKham) ? "—" : item.LyDoKham)</span>
+                            </td>
+                            <td class="text-end">
+                                @if (item.PhieuKhamId.HasValue)
+                                {
+                                    <a asp-area="BacSi" asp-controller="PhieuKham" asp-action="ChiTiet"
+                                       asp-route-id="@item.PhieuKhamId.Value"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                                        <span>Tiếp tục khám</span>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-area="BacSi" asp-controller="PhieuKham" asp-action="BatDauKham" class="d-inline">
+                                        <input type="hidden" name="lichHenId" value="@item.LichHenId" />
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+                                            <span>Mở phiếu khám</span>
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
 
 <div class="card">
-    <div class="card-body p-4">
-        <h2 class="h5 fw-bold mb-2">Chào mừng đến Khu vực Bác sĩ</h2>
-        <p class="text-muted mb-0">
-            Bạn đang đăng nhập với tài khoản <strong>@User.Identity?.Name</strong> (Bác sĩ).
-            Danh sách chờ khám sẽ được hoàn thiện ở bước tiếp theo.
-        </p>
+    <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+        <h3 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+            <i class="bi bi-list-ol text-primary" aria-hidden="true"></i>
+            <span>Hàng đợi bệnh nhân đã check-in (@Model.DanhSachCho.Count)</span>
+        </h3>
     </div>
+
+    @if (Model.DanhSachCho.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <i class="bi bi-clipboard-check fs-1 text-muted opacity-50 d-block mb-2" aria-hidden="true"></i>
+            <p class="text-muted mb-0">Hiện chưa có bệnh nhân nào đang chờ khám trong hàng đợi hôm nay.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 90px;">Số TT</th>
+                        <th>Mã lịch hẹn</th>
+                        <th>Bệnh nhân</th>
+                        <th>Ca / Khung giờ</th>
+                        <th>Lý do khám</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.DanhSachCho)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge rounded-pill pk-status-badge pk-status-da-check-in fs-6">
+                                    #@(item.SoThuTu?.ToString() ?? "—")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.MaLichHen</div>
+                                <div class="small text-muted">@item.NgayHen.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.PatientName</div>
+                                <div class="small text-muted">
+                                    @item.PatientCode
+                                    @if (item.PatientDateOfBirth.HasValue)
+                                    {
+                                        <span>• @item.PatientDateOfBirth.Value.ToString("dd/MM/yyyy")</span>
+                                    }
+                                    @if (item.PatientGender.HasValue)
+                                    {
+                                        <span>• @EnumDisplayHelper.TenGioiTinh(item.PatientGender)</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.PatientPhone))
+                                    {
+                                        <span>• @item.PatientPhone</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-medium text-primary">@item.GioBatDau.ToString("HH:mm") – @item.GioKetThuc.ToString("HH:mm")</div>
+                                <div class="small text-muted">@item.TenCa</div>
+                            </td>
+                            <td style="max-width: 280px;">
+                                @if (!string.IsNullOrWhiteSpace(item.LyDoKham))
+                                {
+                                    <span class="small text-dark">@item.LyDoKham</span>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted fst-italic">Không có ghi chú</span>
+                                }
+                            </td>
+                            <td>
+                                <trang-thai-lich-hen trang-thai="@item.TrangThai"></trang-thai-lich-hen>
+                            </td>
+                            <td class="text-end">
+                                <form method="post" asp-area="BacSi" asp-controller="PhieuKham" asp-action="BatDauKham" class="d-inline">
+                                    <input type="hidden" name="lichHenId" value="@item.LichHenId" />
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+                                        <span>@(item.PhieuKhamId.HasValue ? "Mở lại phiếu khám" : "Bắt đầu khám")</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

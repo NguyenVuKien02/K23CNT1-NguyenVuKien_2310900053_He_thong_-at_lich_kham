@@ -1,0 +1,112 @@
+@model BenhNhanChiTietLeTanViewModel
+@{
+    ViewData["Title"] = $"Hồ sơ bệnh nhân {Model.PatientCode}";
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h4 fw-bold mb-0">@Model.FullName</h2>
+        <span class="badge rounded-pill text-bg-primary">@Model.PatientCode</span>
+        @if (!string.IsNullOrWhiteSpace(Model.MaHoSo))
+        {
+            <span class="badge rounded-pill pk-badge-teal">@Model.MaHoSo</span>
+        }
+        @if (Model.CoTaiKhoan)
+        {
+            <span class="badge rounded-pill text-bg-success">Có tài khoản</span>
+        }
+        else
+        {
+            <span class="badge rounded-pill text-bg-secondary">Khách tại quầy</span>
+        }
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Index" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Quay lại</span>
+        </a>
+        <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+            <span>Sửa thông tin</span>
+        </a>
+        <a asp-area="LeTan" asp-controller="LichHen" asp-action="TaoTrucTiep" asp-route-patientId="@Model.Id" class="btn btn-primary btn-sm">
+            <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+            <span>Tạo lịch trực tiếp</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-6">
+        <section class="card h-100">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-bold mb-0 text-primary">Thông tin hành chính</h3>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0 g-2">
+                    <dt class="col-sm-5 text-muted fw-medium">Mã bệnh nhân</dt>
+                    <dd class="col-sm-7 fw-bold text-primary">@Model.PatientCode</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Họ và tên</dt>
+                    <dd class="col-sm-7 fw-semibold text-dark">@Model.FullName</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Ngày sinh</dt>
+                    <dd class="col-sm-7">@(Model.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Giới tính</dt>
+                    <dd class="col-sm-7">@Model.TenGioiTinh</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Số điện thoại</dt>
+                    <dd class="col-sm-7">@(Model.Phone ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Số CCCD/CMND</dt>
+                    <dd class="col-sm-7">@(Model.IdentityNumber ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Email</dt>
+                    <dd class="col-sm-7">@(Model.Email ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Địa chỉ</dt>
+                    <dd class="col-sm-7">@(Model.Address ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Ngày tạo hồ sơ</dt>
+                    <dd class="col-sm-7">@Model.CreatedAt.ToString("HH:mm dd/MM/yyyy")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Tổng số lịch hẹn</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.SoLichHen</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <section class="card h-100">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-bold mb-0 text-primary">Thông tin hồ sơ bệnh án</h3>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0 g-2">
+                    <dt class="col-sm-5 text-muted fw-medium">Mã hồ sơ</dt>
+                    <dd class="col-sm-7 fw-bold">@(Model.MaHoSo ?? "Chưa khởi tạo")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Người liên hệ</dt>
+                    <dd class="col-sm-7">@(Model.NguoiLienHe ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">SĐT liên hệ</dt>
+                    <dd class="col-sm-7">@(Model.SdtNguoiLienHe ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Nhóm máu</dt>
+                    <dd class="col-sm-7">@(Model.NhomMau ?? "Chưa cập nhật")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Dị ứng</dt>
+                    <dd class="col-sm-7">@(Model.DiUng ?? "Chưa ghi nhận")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Tiền sử bệnh</dt>
+                    <dd class="col-sm-7">@(Model.TienSuBenh ?? "Chưa ghi nhận")</dd>
+
+                    <dt class="col-sm-5 text-muted fw-medium">Bệnh mạn tính</dt>
+                    <dd class="col-sm-7">@(Model.BenhManTinh ?? "Chưa ghi nhận")</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+</div>

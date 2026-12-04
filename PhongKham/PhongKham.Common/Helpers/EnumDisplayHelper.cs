@@ -42,4 +42,45 @@ public static class EnumDisplayHelper
         RoleNames.Patient => "Bệnh nhân",
         _ => roleName ?? "Chưa xác định"
     };
+
+    public static string TenTrangThaiLichHen(TrangThaiLichHen trangThai) => trangThai switch
+    {
+        TrangThaiLichHen.ChoXacNhan => "Chờ xác nhận",
+        TrangThaiLichHen.DaXacNhan => "Đã xác nhận",
+        TrangThaiLichHen.DaCheckIn => "Đã check-in",
+        TrangThaiLichHen.DangKham => "Đang khám",
+        TrangThaiLichHen.HoanThanh => "Hoàn thành",
+        TrangThaiLichHen.DaHuy => "Đã hủy",
+        TrangThaiLichHen.VangMat => "Vắng mặt",
+        _ => trangThai.ToString()
+    };
+
+    public static string TenHinhThucDat(HinhThucDat hinhThucDat) => hinhThucDat switch
+    {
+        HinhThucDat.Online => "Đặt trực tuyến",
+        HinhThucDat.TrucTiep => "Đặt trực tiếp tại quầy",
+        _ => hinhThucDat.ToString()
+    };
+
+    public static string TenTrangThaiPhieuKham(TrangThaiPhieuKham trangThai) => trangThai switch
+    {
+        TrangThaiPhieuKham.DangKham => "Đang khám",
+        TrangThaiPhieuKham.HoanThanh => "Hoàn thành",
+        _ => trangThai.ToString()
+    };
+
+    public static string TenTrangThaiChiDinh(TrangThaiChiDinh trangThai) => trangThai switch
+    {
+        TrangThaiChiDinh.ChoThucHien => "Chờ thực hiện",
+        TrangThaiChiDinh.DaCoKetQua => "Đã có kết quả",
+        _ => trangThai.ToString()
+    };
+
+    public static string TenTrangThaiHoaDon(TrangThaiHoaDon trangThai) => trangThai switch
+    {
+        TrangThaiHoaDon.ChuaThanhToan => "Chưa thanh toán",
+        TrangThaiHoaDon.DaThanhToan => "Đã thanh toán",
+        TrangThaiHoaDon.DaHuy => "Đã hủy",
+        _ => trangThai.ToString()
+    };
 }

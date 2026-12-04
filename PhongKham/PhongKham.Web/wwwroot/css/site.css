@@ -889,3 +889,236 @@ textarea.form-control {
         background-color: #FFFFFF !important;
     }
 }
+
+/* Patient Booking Wizard & Appointments */
+.pk-stepper {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.pk-step-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--pk-radius);
+    border: 1px solid var(--pk-border);
+    background-color: var(--pk-surface);
+    color: var(--pk-text-muted);
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+}
+
+.pk-step-pill:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.pk-step-pill.is-active {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary-soft);
+    color: var(--pk-primary);
+}
+
+.pk-step-pill.is-completed {
+    border-color: #B6E0CE;
+    background-color: #EDF8F2;
+    color: var(--pk-success);
+}
+
+.pk-step-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    background-color: #E9ECEF;
+    color: var(--pk-text);
+}
+
+.pk-step-pill.is-active .pk-step-circle {
+    background-color: var(--pk-primary);
+    color: #FFFFFF;
+}
+
+.pk-step-pill.is-completed .pk-step-circle {
+    background-color: var(--pk-success);
+    color: #FFFFFF;
+}
+
+.pk-selectable-card {
+    position: relative;
+    border: 1.5px solid #DCE4EE;
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-surface);
+    padding: 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    text-align: left;
+    width: 100%;
+}
+
+.pk-selectable-card:hover {
+    border-color: var(--pk-primary);
+    box-shadow: 0 6px 16px rgba(10, 110, 189, 0.08);
+}
+
+.pk-selectable-card.is-selected {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary-soft);
+    box-shadow: 0 0 0 2px rgba(10, 110, 189, 0.15);
+}
+
+.pk-selectable-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid #CED4DA;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    color: transparent;
+    background-color: #FFFFFF;
+    flex-shrink: 0;
+}
+
+.pk-selectable-card.is-selected .pk-selectable-check {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary);
+    color: #FFFFFF;
+}
+
+.pk-date-chip {
+    min-width: 84px;
+    min-height: 54px;
+    padding: 0.45rem 0.7rem;
+    border-radius: var(--pk-radius);
+    border: 1px solid var(--pk-border);
+    background-color: var(--pk-surface);
+    color: var(--pk-text);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.pk-date-chip:hover {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary-soft);
+}
+
+.pk-date-chip.is-selected {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary);
+    color: #FFFFFF;
+}
+
+.pk-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+@media (min-width: 576px) {
+    .pk-slot-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.pk-filter-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 0.25rem;
+    scrollbar-width: thin;
+}
+
+@media (min-width: 992px) {
+    .pk-filter-scroll {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+}
+
+.pk-filter-pill {
+    min-height: 40px;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--pk-border);
+    background-color: var(--pk-surface);
+    color: var(--pk-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.15s ease;
+}
+
+.pk-filter-pill:hover {
+    border-color: var(--pk-primary);
+    color: var(--pk-primary);
+    background-color: var(--pk-primary-soft);
+}
+
+.pk-filter-pill.is-active {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary);
+    color: #FFFFFF;
+}
+
+.pk-timeline {
+    position: relative;
+    padding-left: 1.5rem;
+    margin: 0;
+    list-style: none;
+}
+
+.pk-timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background-color: #DEE2E6;
+}
+
+.pk-timeline-item {
+    position: relative;
+    padding-bottom: 1.25rem;
+}
+
+.pk-timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.pk-timeline-dot {
+    position: absolute;
+    left: -1.5rem;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: var(--pk-primary);
+    border: 3px solid #E8F3FC;
+}
+
+@media (max-width: 767.98px) {
+    .pk-stepper {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,55 @@
+<div class="modal fade" id="pkTuChoiLichModal" tabindex="-1" aria-labelledby="pkTuChoiLichModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="pkTuChoiLichForm" method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="TuChoi">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="tuChoiLichHenId" name="LichHenId" value="" />
+                <input type="hidden" id="tuChoiReturnTo" name="ReturnTo" value="LichHen" />
+                <input type="hidden" id="tuChoiFilterNgayHen" name="FilterNgayHen" value="" />
+                <input type="hidden" id="tuChoiFilterDoctorId" name="FilterDoctorId" value="" />
+                <input type="hidden" id="tuChoiFilterTrangThai" name="FilterTrangThai" value="" />
+                <input type="hidden" id="tuChoiFilterTuKhoa" name="FilterTuKhoa" value="" />
+                <input type="hidden" id="tuChoiFilterPage" name="FilterPage" value="1" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger d-flex align-items-center gap-2" id="pkTuChoiLichModalTitle">
+                        <i class="bi bi-x-octagon-fill" aria-hidden="true"></i>
+                        <span>Từ chối lịch hẹn</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="p-3 rounded bg-light border mb-3">
+                        <div class="small text-muted mb-1">Lịch hẹn sẽ từ chối</div>
+                        <div class="fw-semibold text-dark" id="pkTuChoiSummary">—</div>
+                    </div>
+
+                    <div>
+                        <label for="tuChoiLyDoInput" class="form-label fw-semibold">
+                            Lý do từ chối <span class="text-danger">*</span>
+                        </label>
+                        <textarea id="tuChoiLyDoInput"
+                                  name="LyDoHuy"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="300"
+                                  required
+                                  placeholder="Nhập lý do từ chối lịch hẹn để gửi thông báo cho bệnh nhân (tối đa 300 ký tự)..."></textarea>
+                        <div id="pkTuChoiLyDoError" class="invalid-feedback d-none">
+                            Vui lòng nhập lý do từ chối lịch hẹn.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Xác nhận từ chối</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

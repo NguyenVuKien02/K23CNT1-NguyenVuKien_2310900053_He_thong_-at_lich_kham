@@ -24,6 +24,10 @@ public interface IDoctorService
     Task<IReadOnlyList<BacSiGoiYDto>> LayDanhSachGoiYBacSiAsync(
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<BacSiPublicDto>> LayBacSiTheoChuyenKhoaAsync(
+        int specialtyId,
+        CancellationToken cancellationToken = default);
+
     Task<int> DemBacSiHoatDongAsync(CancellationToken cancellationToken = default);
 
     // Admin

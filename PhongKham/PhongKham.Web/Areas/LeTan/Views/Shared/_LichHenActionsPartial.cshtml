@@ -1,0 +1,93 @@
+@model LichHenActionsViewModel
+@{
+    var item = Model.Item;
+    var btnFlex = Model.FullWidthMobile ? "flex-fill" : "";
+    var ngayFilter = Model.FilterNgayHen?.ToString("yyyy-MM-dd");
+    var trangThaiFilter = Model.FilterTrangThai.HasValue ? ((int)Model.FilterTrangThai.Value).ToString() : "";
+}
+
+<div class="d-inline-flex flex-wrap @(Model.FullWidthMobile ? "w-100" : "justify-content-end") gap-1">
+    <a asp-area="LeTan" asp-controller="LichHen" asp-action="ChiTiet" asp-route-id="@item.Id"
+       class="btn btn-outline-primary btn-sm @btnFlex">
+        <i class="bi bi-eye" aria-hidden="true"></i>
+        <span>Chi tiết</span>
+    </a>
+
+    @if (item.CoTheXacNhan)
+    {
+        <form method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="XacNhan" class="d-inline @(Model.FullWidthMobile ? "flex-fill d-flex" : "")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@item.Id" />
+            <input type="hidden" name="returnTo" value="@Model.ReturnTo" />
+            <input type="hidden" name="filterNgayHen" value="@ngayFilter" />
+            <input type="hidden" name="filterDoctorId" value="@Model.FilterDoctorId" />
+            <input type="hidden" name="filterTrangThai" value="@trangThaiFilter" />
+            <input type="hidden" name="filterTuKhoa" value="@Model.FilterTuKhoa" />
+            <input type="hidden" name="filterPage" value="@Model.FilterPage" />
+            <button type="submit" class="btn btn-primary btn-sm @btnFlex">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                <span>Xác nhận</span>
+            </button>
+        </form>
+    }
+
+    @if (item.CoTheTuChoi)
+    {
+        <button type="button"
+                class="btn btn-danger btn-sm @btnFlex"
+                data-bs-toggle="modal"
+                data-bs-target="#pkTuChoiLichModal"
+                data-lich-hen-id="@item.Id"
+                data-summary="@($"{item.MaLichHen} • {item.PatientName} — {item.DoctorDisplayName} ({item.GioBatDau:HH:mm} {item.NgayHen:dd/MM/yyyy})")"
+                data-return-to="@Model.ReturnTo"
+                data-filter-ngay="@ngayFilter"
+                data-filter-doctor="@Model.FilterDoctorId"
+                data-filter-status="@trangThaiFilter"
+                data-filter-keyword="@Model.FilterTuKhoa"
+                data-filter-page="@Model.FilterPage">
+            <i class="bi bi-x-circle" aria-hidden="true"></i>
+            <span>Từ chối</span>
+        </button>
+    }
+
+    @if (item.CoTheCheckIn)
+    {
+        <form method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="CheckIn" class="d-inline @(Model.FullWidthMobile ? "flex-fill d-flex" : "")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@item.Id" />
+            <input type="hidden" name="returnTo" value="@Model.ReturnTo" />
+            <input type="hidden" name="filterNgayHen" value="@ngayFilter" />
+            <input type="hidden" name="filterDoctorId" value="@Model.FilterDoctorId" />
+            <input type="hidden" name="filterTrangThai" value="@trangThaiFilter" />
+            <input type="hidden" name="filterTuKhoa" value="@Model.FilterTuKhoa" />
+            <input type="hidden" name="filterPage" value="@Model.FilterPage" />
+            <button type="submit" class="btn btn-success btn-sm @btnFlex">
+                <i class="bi bi-person-check" aria-hidden="true"></i>
+                <span>Check-in</span>
+            </button>
+        </form>
+    }
+
+    @if (item.CoTheDanhDauVangMat)
+    {
+        <form method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="VangMat" class="d-inline @(Model.FullWidthMobile ? "flex-fill d-flex" : "")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@item.Id" />
+            <input type="hidden" name="returnTo" value="@Model.ReturnTo" />
+            <input type="hidden" name="filterNgayHen" value="@ngayFilter" />
+            <input type="hidden" name="filterDoctorId" value="@Model.FilterDoctorId" />
+            <input type="hidden" name="filterTrangThai" value="@trangThaiFilter" />
+            <input type="hidden" name="filterTuKhoa" value="@Model.FilterTuKhoa" />
+            <input type="hidden" name="filterPage" value="@Model.FilterPage" />
+            <button type="submit"
+                    class="btn btn-secondary btn-sm @btnFlex"
+                    data-confirm="Đánh dấu vắng mặt cho lịch hẹn '@item.MaLichHen' của bệnh nhân '@item.PatientName'?"
+                    data-confirm-title="Đánh dấu vắng mặt"
+                    data-confirm-btn="Đánh dấu vắng mặt"
+                    data-confirm-variant="danger">
+                <i class="bi bi-person-dash" aria-hidden="true"></i>
+                <span>Vắng mặt</span>
+            </button>
+        </form>
+    }
+</div>

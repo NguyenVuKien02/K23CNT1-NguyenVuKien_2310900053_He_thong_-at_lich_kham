@@ -1,0 +1,55 @@
+<div class="modal fade" id="pkHuyLichModal" tabindex="-1" aria-labelledby="pkHuyLichModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="pkHuyLichForm" method="post" asp-area="BenhNhan" asp-controller="LichHen" asp-action="Huy">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="huyLichHenId" name="LichHenId" value="" />
+                <input type="hidden" id="huyReturnTo" name="ReturnTo" value="Index" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger d-flex align-items-center gap-2" id="pkHuyLichModalTitle">
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                        <span>Xác nhận hủy lịch hẹn</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="p-3 rounded bg-light border mb-3">
+                        <div class="small text-muted mb-1">Lịch hẹn sẽ hủy</div>
+                        <div class="fw-semibold text-dark" id="pkHuyLichSummary">—</div>
+                    </div>
+
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                        Bạn chỉ có thể hủy lịch hẹn trước giờ khám ít nhất <strong>@QuyDinh.GioHuyToiThieu giờ</strong>. Sau khi hủy, khung giờ sẽ được mở lại cho người khác.
+                    </div>
+
+                    <div>
+                        <label for="huyLyDoInput" class="form-label fw-semibold">
+                            Lý do hủy lịch <span class="text-danger">*</span>
+                        </label>
+                        <textarea id="huyLyDoInput"
+                                  name="LyDoHuy"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="300"
+                                  required
+                                  placeholder="Vui lòng nhập lý do hủy lịch hẹn (tối đa 300 ký tự)..."></textarea>
+                        <div id="pkHuyLyDoError" class="invalid-feedback d-none">
+                            Vui lòng nhập lý do hủy lịch hẹn.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Xác nhận hủy lịch</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

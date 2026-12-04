@@ -1,0 +1,256 @@
+@model LichHenLeTanChiTietViewModel
+@{
+    ViewData["Title"] = $"Chi tiết lịch hẹn {Model.MaLichHen}";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h4 fw-bold mb-0">Lịch hẹn @Model.MaLichHen</h2>
+        <trang-thai-lich-hen trang-thai="@Model.TrangThai"></trang-thai-lich-hen>
+        @if (Model.SoThuTu.HasValue)
+        {
+            <span class="badge rounded-pill pk-badge-teal">Số thứ tự khám: #@Model.SoThuTu</span>
+        }
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Quay lại danh sách</span>
+        </a>
+        <a asp-area="LeTan" asp-controller="TiepDon" asp-action="Index" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-person-check" aria-hidden="true"></i>
+            <span>Tiếp đón hôm nay</span>
+        </a>
+    </div>
+</div>
+
+@if (Model.TrangThai == TrangThaiLichHen.DaHuy && !string.IsNullOrWhiteSpace(Model.LyDoHuy))
+{
+    <div class="alert alert-danger mb-4" role="alert">
+        <div class="fw-bold mb-1"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Lịch hẹn đã bị hủy / từ chối</div>
+        <div>Lý do: @Model.LyDoHuy</div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-12 col-lg-8">
+        <section class="card mb-4">
+            <div class="card-body p-4">
+                <h3 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-calendar2-check text-primary" aria-hidden="true"></i>
+                    <span>Thông tin buổi khám</span>
+                </h3>
+
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 rounded bg-light border h-100">
+                            <div class="small text-muted mb-1">Ngày khám</div>
+                            <div class="fw-bold text-dark">
+                                @EnumDisplayHelper.TenThuTrongTuan(Model.NgayHen.DayOfWeek), @Model.NgayHen.ToString("dd/MM/yyyy")
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 rounded bg-light border h-100">
+                            <div class="small text-muted mb-1">Khung giờ (@Model.TenCa)</div>
+                            <div class="fw-bold text-primary">
+                                @Model.GioBatDau.ToString("HH:mm") - @Model.GioKetThuc.ToString("HH:mm")
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 rounded bg-light border h-100">
+                            <div class="small text-muted mb-1">Bác sĩ phụ trách</div>
+                            <div class="fw-bold text-dark">@Model.DoctorDisplayName</div>
+                            <div class="small text-muted">@Model.SpecialtyName</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 rounded bg-light border h-100">
+                            <div class="small text-muted mb-1">Hình thức &amp; Phí khám</div>
+                            <div class="fw-bold text-primary">@Model.ConsultationFee.ToString("N0") đ</div>
+                            <div class="small text-muted">@EnumDisplayHelper.TenHinhThucDat(Model.HinhThucDat)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-top">
+                    <div class="small text-muted mb-1">Lý do khám / Triệu chứng</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.LyDoKham))
+                    {
+                        <p class="mb-0 text-dark" style="white-space: pre-line;">@Model.LyDoKham</p>
+                    }
+                    else
+                    {
+                        <p class="mb-0 text-muted fst-italic">Không có ghi chú triệu chứng.</p>
+                    }
+                </div>
+
+                <div class="mt-4 pt-3 border-top">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="small text-muted">Thông tin bệnh nhân</div>
+                        <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Details" asp-route-id="@Model.PatientId"
+                           class="small text-decoration-none">
+                            Xem hồ sơ bệnh nhân <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-12 col-sm-6">
+                            <span class="text-muted">Họ tên:</span>
+                            <strong class="text-dark">@Model.PatientName</strong>
+                            <span class="text-muted">(@Model.PatientCode)</span>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <span class="text-muted">Mã hồ sơ:</span>
+                            <strong class="text-dark">@(Model.MaHoSo ?? "Chưa có")</strong>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <span class="text-muted">Số điện thoại:</span>
+                            <strong class="text-dark">@(Model.PatientPhone ?? "—")</strong>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <span class="text-muted">CCCD/CMND:</span>
+                            <strong class="text-dark">@(Model.PatientIdentityNumber ?? "—")</strong>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <span class="text-muted">Ngày sinh / Giới tính:</span>
+                            <strong class="text-dark">
+                                @(Model.PatientDateOfBirth?.ToString("dd/MM/yyyy") ?? "—") • @EnumDisplayHelper.TenGioiTinh(Model.PatientGender)
+                            </strong>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <span class="text-muted">Ngày tạo lịch:</span>
+                            <strong class="text-dark">@Model.NgayTao.ToString("HH:mm dd/MM/yyyy")</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lịch sử trạng thái -->
+        <section class="card">
+            <div class="card-body p-4">
+                <h3 class="h5 fw-bold mb-4 d-flex align-items-center gap-2">
+                    <i class="bi bi-clock-history text-primary" aria-hidden="true"></i>
+                    <span>Lịch sử thay đổi trạng thái</span>
+                </h3>
+
+                @if (Model.LichSu.Count == 0)
+                {
+                    <p class="text-muted mb-0">Chưa có lịch sử cập nhật.</p>
+                }
+                else
+                {
+                    <ul class="pk-timeline">
+                        @foreach (var ls in Model.LichSu)
+                        {
+                            <li class="pk-timeline-item">
+                                <span class="pk-timeline-dot" aria-hidden="true"></span>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        @if (ls.TrangThaiCu.HasValue)
+                                        {
+                                            <span class="small text-muted">@EnumDisplayHelper.TenTrangThaiLichHen(ls.TrangThaiCu.Value)</span>
+                                            <i class="bi bi-arrow-right small text-muted" aria-hidden="true"></i>
+                                        }
+                                        <trang-thai-lich-hen trang-thai="@ls.TrangThaiMoi"></trang-thai-lich-hen>
+                                    </div>
+                                    <time class="small text-muted" datetime="@ls.ThoiGian.ToString("O")">
+                                        @ls.ThoiGian.ToString("HH:mm dd/MM/yyyy")
+                                    </time>
+                                </div>
+                                <div class="small text-muted">Thực hiện bởi: <strong class="text-dark">@ls.NguoiThayDoi</strong></div>
+                                @if (!string.IsNullOrWhiteSpace(ls.GhiChu))
+                                {
+                                    <div class="small text-dark mt-1">@ls.GhiChu</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </section>
+    </div>
+
+    <!-- Thao tác lễ tân -->
+    <div class="col-12 col-lg-4">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-bold mb-0">Thao tác xử lý</h3>
+            </div>
+            <div class="card-body p-3 d-grid gap-2">
+                @if (Model.CoTheXacNhan)
+                {
+                    <form method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="XacNhan">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnTo" value="ChiTiet" />
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            <span>Xác nhận lịch hẹn</span>
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CoTheTuChoi)
+                {
+                    <button type="button"
+                            class="btn btn-danger w-100"
+                            data-bs-toggle="modal"
+                            data-bs-target="#pkTuChoiLichModal"
+                            data-lich-hen-id="@Model.Id"
+                            data-summary="@($"{Model.MaLichHen} • {Model.PatientName} — {Model.DoctorDisplayName} ({Model.GioBatDau:HH:mm} {Model.NgayHen:dd/MM/yyyy})")"
+                            data-return-to="ChiTiet">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        <span>Từ chối lịch hẹn</span>
+                    </button>
+                }
+
+                @if (Model.CoTheCheckIn)
+                {
+                    <form method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="CheckIn">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnTo" value="ChiTiet" />
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-person-check" aria-hidden="true"></i>
+                            <span>Check-in &amp; Cấp STT</span>
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CoTheDanhDauVangMat)
+                {
+                    <form method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="VangMat">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnTo" value="ChiTiet" />
+                        <button type="submit"
+                                class="btn btn-secondary w-100"
+                                data-confirm="Đánh dấu vắng mặt cho lịch hẹn '@Model.MaLichHen' của bệnh nhân '@Model.PatientName'?"
+                                data-confirm-title="Đánh dấu vắng mặt"
+                                data-confirm-btn="Đánh dấu vắng mặt"
+                                data-confirm-variant="danger">
+                            <i class="bi bi-person-dash" aria-hidden="true"></i>
+                            <span>Đánh dấu vắng mặt</span>
+                        </button>
+                    </form>
+                }
+
+                @if (!Model.CoTheXacNhan && !Model.CoTheTuChoi && !Model.CoTheCheckIn && !Model.CoTheDanhDauVangMat)
+                {
+                    <div class="text-muted small text-center py-2">
+                        Không có thao tác chuyển trạng thái khả dụng cho lịch hẹn này ở thời điểm hiện tại.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<partial name="_TuChoiModalPartial" />
+
+@section Scripts {
+    <script src="~/js/letan.js" asp-append-version="true"></script>
+}

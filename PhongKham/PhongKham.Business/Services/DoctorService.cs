@@ -282,6 +282,42 @@ public class DoctorService : IDoctorService
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<BacSiPublicDto>> LayBacSiTheoChuyenKhoaAsync(
+        int specialtyId,
+        CancellationToken cancellationToken = default)
+    {
+        if (specialtyId <= 0)
+        {
+            return Array.Empty<BacSiPublicDto>();
+        }
+
+        var items = await BuildActiveDoctorQuery()
+            .Where(d => d.SpecialtyId == specialtyId)
+            .Select(d => new BacSiPublicDto
+            {
+                Id = d.Id,
+                SpecialtyId = d.SpecialtyId,
+                SpecialtyName = d.Specialty.Name,
+                FullName = d.FullName,
+                Degree = d.Degree,
+                ExperienceYears = d.ExperienceYears,
+                Bio = d.Bio,
+                AvatarUrl = d.AvatarUrl,
+                ConsultationFee = d.ConsultationFee,
+                DiemDanhGiaTrungBinh = d.DanhGia
+                    .Where(dg => dg.HienThi)
+                    .Average(dg => (double?)dg.SoSao) ?? 0.0,
+                SoLuotDanhGia = d.DanhGia.Count(dg => dg.HienThi)
+            })
+            .OrderByDescending(d => d.DiemDanhGiaTrungBinh)
+            .ThenByDescending(d => d.SoLuotDanhGia)
+            .ThenBy(d => d.FullName)
+            .ToListAsync(cancellationToken);
+
+        RoundAverageRatings(items);
+        return items;
+    }
+
     public Task<int> DemBacSiHoatDongAsync(CancellationToken cancellationToken = default)
     {
         return BuildActiveDoctorQuery().CountAsync(cancellationToken);

@@ -1,0 +1,230 @@
+@model PhieuKhamIndexViewModel
+@{
+    ViewData["Title"] = "Danh sách phiếu khám";
+    var ds = Model.DanhSach;
+
+    string PageUrl(int page)
+    {
+        return Url.Action("Index", "PhieuKham", new
+        {
+            area = "BacSi",
+            trangThai = Model.TrangThai.HasValue ? (int?)Model.TrangThai.Value : null,
+            tuNgay = Model.TuNgay?.ToString("yyyy-MM-dd"),
+            denNgay = Model.DenNgay?.ToString("yyyy-MM-dd"),
+            tuKhoa = Model.TuKhoa,
+            page
+        }) ?? "#";
+    }
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Phiếu khám của tôi</h2>
+        <p class="text-muted small mb-0">Tra cứu và mở lại các phiếu khám bệnh do bạn phụ trách.</p>
+    </div>
+    <div>
+        <a asp-area="BacSi" asp-controller="DanhSachCho" asp-action="Index" class="btn btn-primary">
+            <i class="bi bi-list-ol" aria-hidden="true"></i>
+            <span>Danh sách chờ hôm nay</span>
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-area="BacSi" asp-controller="PhieuKham" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label for="pkTrangThai" class="form-label small fw-medium mb-1">Trạng thái</label>
+                <select id="pkTrangThai" name="trangThai" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="@((int)TrangThaiPhieuKham.DangKham)" selected="@(Model.TrangThai == TrangThaiPhieuKham.DangKham)">
+                        Đang khám
+                    </option>
+                    <option value="@((int)TrangThaiPhieuKham.HoanThanh)" selected="@(Model.TrangThai == TrangThaiPhieuKham.HoanThanh)">
+                        Hoàn thành
+                    </option>
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="pkTuNgay" class="form-label small fw-medium mb-1">Từ ngày</label>
+                <input id="pkTuNgay" type="date" name="tuNgay" value="@Model.TuNgay?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="pkDenNgay" class="form-label small fw-medium mb-1">Đến ngày</label>
+                <input id="pkDenNgay" type="date" name="denNgay" value="@Model.DenNgay?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-12 col-lg-3">
+                <label for="pkTuKhoa" class="form-label small fw-medium mb-1">Từ khóa</label>
+                <input id="pkTuKhoa" type="search" name="tuKhoa" value="@Model.TuKhoa" class="form-control"
+                       placeholder="Mã phiếu, mã BN, tên BN, chẩn đoán..." />
+            </div>
+            <div class="col-12 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Lọc</span>
+                </button>
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="BacSi" asp-controller="PhieuKham" asp-action="Index" class="btn btn-secondary" title="Đặt lại bộ lọc">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (ds.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-clipboard2-x fs-1 text-muted opacity-50 d-block mb-2" aria-hidden="true"></i>
+            <p class="text-muted mb-3">Không tìm thấy phiếu khám nào phù hợp.</p>
+            <a asp-area="BacSi" asp-controller="DanhSachCho" asp-action="Index" class="btn btn-primary">
+                Về danh sách chờ hôm nay
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã phiếu</th>
+                        <th>Ngày khám</th>
+                        <th>Bệnh nhân</th>
+                        <th>Chẩn đoán</th>
+                        <th>Đơn thuốc / DV</th>
+                        <th>Hóa đơn</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ds.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-primary">@item.MaPhieuKham</div>
+                                @if (!string.IsNullOrWhiteSpace(item.MaLichHen))
+                                {
+                                    <div class="small text-muted">
+                                        @item.MaLichHen
+                                        @if (item.SoThuTu.HasValue)
+                                        {
+                                            <span>(STT #@item.SoThuTu)</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-medium">@item.NgayKham.ToString("dd/MM/yyyy")</div>
+                                <div class="small text-muted">@item.NgayKham.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.PatientName</div>
+                                <div class="small text-muted">
+                                    @item.PatientCode
+                                    @if (!string.IsNullOrWhiteSpace(item.PatientPhone))
+                                    {
+                                        <span>• @item.PatientPhone</span>
+                                    }
+                                </div>
+                            </td>
+                            <td style="max-width: 250px;">
+                                @if (!string.IsNullOrWhiteSpace(item.ChanDoan))
+                                {
+                                    <span class="small text-dark">@item.ChanDoan</span>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted fst-italic">Chưa nhập chẩn đoán</span>
+                                }
+                            </td>
+                            <td class="small">
+                                <div>
+                                    @if (item.CoDonThuoc)
+                                    {
+                                        <span class="badge text-bg-light border text-dark">Có đơn thuốc</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Không đơn thuốc</span>
+                                    }
+                                </div>
+                                <div class="text-muted">@item.SoDichVu chỉ định DV</div>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.MaHoaDon))
+                                {
+                                    <span class="fw-medium text-dark">@item.MaHoaDon</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.TrangThai == TrangThaiPhieuKham.HoanThanh)
+                                {
+                                    <span class="badge rounded-pill pk-status-badge pk-status-hoan-thanh">Hoàn thành</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill pk-status-badge pk-status-dang-kham">Đang khám</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-area="BacSi" asp-controller="PhieuKham" asp-action="ChiTiet" asp-route-id="@item.Id"
+                                   class="btn @(item.TrangThai == TrangThaiPhieuKham.DangKham ? "btn-primary" : "btn-outline-primary") btn-sm">
+                                    <i class="bi @(item.TrangThai == TrangThaiPhieuKham.DangKham ? "bi-pencil-square" : "bi-eye")" aria-hidden="true"></i>
+                                    <span>@(item.TrangThai == TrangThaiPhieuKham.DangKham ? "Khám bệnh" : "Xem phiếu")</span>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (ds.TotalPages > 1)
+    {
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
+            <div class="small text-muted">
+                Hiển thị <strong class="text-dark">@ds.StartItem–@ds.EndItem</strong>
+                trên tổng số <strong class="text-dark">@ds.TotalCount</strong> phiếu khám
+            </div>
+            <nav aria-label="Phân trang danh sách phiếu khám">
+                <ul class="pagination pagination-sm flex-wrap gap-1 mb-0">
+                    <li class="page-item @(ds.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link" href="@(ds.HasPreviousPage ? PageUrl(ds.PageIndex - 1) : "#")" aria-label="Trang trước">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    @for (var i = 1; i <= ds.TotalPages; i++)
+                    {
+                        if (i == 1 || i == ds.TotalPages || (i >= ds.PageIndex - 2 && i <= ds.PageIndex + 2))
+                        {
+                            <li class="page-item @(i == ds.PageIndex ? "active" : "")">
+                                <a class="page-link" href="@PageUrl(i)">@i</a>
+                            </li>
+                        }
+                        else if (i == ds.PageIndex - 3 || i == ds.PageIndex + 3)
+                        {
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                        }
+                    }
+                    <li class="page-item @(ds.HasNextPage ? "" : "disabled")">
+                        <a class="page-link" href="@(ds.HasNextPage ? PageUrl(ds.PageIndex + 1) : "#")" aria-label="Trang sau">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+}

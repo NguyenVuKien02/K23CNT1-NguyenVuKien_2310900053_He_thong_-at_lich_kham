@@ -1,0 +1,291 @@
+@model TaoLichTrucTiepViewModel
+@{
+    ViewData["Title"] = "Tạo lịch hẹn trực tiếp";
+    var todayIso = Model.NgayMacDinh.ToString("yyyy-MM-dd");
+    var hasSelectedPatient = Model.SuDungBenhNhanCoSan && Model.PatientId is > 0;
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Tạo lịch hẹn trực tiếp tại quầy</h2>
+        <p class="text-muted small mb-0">
+            Tìm bệnh nhân đã có hoặc tạo mới hồ sơ bệnh nhân không cần tài khoản, chọn bác sĩ và khung giờ khám.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Quay lại</span>
+        </a>
+    </div>
+</div>
+
+<div id="pkWalkInRoot"
+     data-search-patient-url="@Url.Action("TimBenhNhan", "LichHen", new { area = "LeTan" })"
+     data-doctors-url="@Url.Action("BacSiTheoChuyenKhoa", "LichHen", new { area = "LeTan" })"
+     data-slots-url="@Url.Action("KhungGioTrong", "LichHen", new { area = "LeTan" })"
+     data-today="@todayIso">
+
+    <form id="pkWalkInForm" method="post" asp-area="LeTan" asp-controller="LichHen" asp-action="TaoTrucTiep" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-4">
+            <!-- Cột trái: Thông tin bệnh nhân -->
+            <div class="col-12 col-lg-6">
+                <section class="card h-100">
+                    <div class="card-header bg-white py-3">
+                        <h3 class="h6 fw-bold mb-0 text-primary">
+                            <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>
+                            <span>1. Thông tin bệnh nhân</span>
+                        </h3>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="btn-group w-100 mb-3" role="group" aria-label="Chọn loại hồ sơ bệnh nhân">
+                            <input type="radio" class="btn-check" name="SuDungBenhNhanCoSan" id="pkModeExistingPatient"
+                                   value="true" checked="@Model.SuDungBenhNhanCoSan" />
+                            <label class="btn btn-outline-primary" for="pkModeExistingPatient">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <span>Bệnh nhân có sẵn</span>
+                            </label>
+
+                            <input type="radio" class="btn-check" name="SuDungBenhNhanCoSan" id="pkModeNewPatient"
+                                   value="false" checked="@(!Model.SuDungBenhNhanCoSan)" />
+                            <label class="btn btn-outline-primary" for="pkModeNewPatient">
+                                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                                <span>Tạo bệnh nhân mới</span>
+                            </label>
+                        </div>
+
+                        <!-- Panel: Tìm bệnh nhân có sẵn -->
+                        <div id="pkExistingPatientPanel" class="@(Model.SuDungBenhNhanCoSan ? "" : "d-none")">
+                            <input type="hidden" id="inputPatientId" asp-for="PatientId" />
+
+                            <label for="pkPatientSearchInput" class="form-label fw-medium">
+                                Tìm theo họ tên, SĐT, mã BN hoặc CCCD
+                            </label>
+                            <div class="input-group">
+                                <input type="search" id="pkPatientSearchInput" class="form-control"
+                                       placeholder="Ví dụ: Nguyễn Văn A, 090..., BN000001, 079..." />
+                                <button type="button" id="pkPatientSearchBtn" class="btn btn-primary">
+                                    <i class="bi bi-search" aria-hidden="true"></i>
+                                    <span>Tìm</span>
+                                </button>
+                            </div>
+                            <span asp-validation-for="PatientId" class="text-danger small d-block mt-1"></span>
+
+                            <div id="pkSelectedPatientBox" class="p-3 rounded border bg-light mt-3 @(hasSelectedPatient ? "" : "d-none")">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <div class="small text-muted">Bệnh nhân đã chọn</div>
+                                        <div class="fw-bold text-dark">
+                                            <span id="pkSelPatientName">@Model.SelectedPatientName</span>
+                                            (<span id="pkSelPatientCode" class="text-primary">@Model.SelectedPatientCode</span>)
+                                        </div>
+                                        <div class="small text-muted mt-1">
+                                            SĐT: <span id="pkSelPatientPhone">@(Model.SelectedPatientPhone ?? "Chưa có SĐT")</span>
+                                            • CCCD: <span id="pkSelPatientCccd">@(Model.SelectedPatientIdentity ?? "Chưa có CCCD")</span>
+                                        </div>
+                                    </div>
+                                    <button type="button" id="pkClearSelectedPatientBtn" class="btn btn-sm btn-secondary">
+                                        Đổi
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="pkPatientSearchResults" class="mt-2"></div>
+                        </div>
+
+                        <!-- Panel: Tạo bệnh nhân mới -->
+                        <div id="pkNewPatientPanel" class="@(!Model.SuDungBenhNhanCoSan ? "" : "d-none")">
+                            <div class="alert alert-info py-2 small mb-3">
+                                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                                Tạo hồ sơ bệnh nhân mới tại quầy (không cần tài khoản đăng nhập) kèm hồ sơ bệnh án tự động.
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="FullName" class="form-label fw-medium">Họ và tên <span class="text-danger">*</span></label>
+                                    <input asp-for="FullName" class="form-control" placeholder="Nguyễn Văn A" />
+                                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label asp-for="Phone" class="form-label fw-medium">Số điện thoại</label>
+                                    <input asp-for="Phone" class="form-control" placeholder="09xxxxxxxx" />
+                                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label asp-for="IdentityNumber" class="form-label fw-medium">Số CCCD/CMND</label>
+                                    <input asp-for="IdentityNumber" class="form-control" placeholder="079xxxxxxxxx" />
+                                    <span asp-validation-for="IdentityNumber" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label asp-for="DateOfBirth" class="form-label fw-medium">Ngày sinh</label>
+                                    <input asp-for="DateOfBirth" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control"
+                                           max="@todayIso" />
+                                    <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label asp-for="Gender" class="form-label fw-medium">Giới tính</label>
+                                    <select asp-for="Gender" class="form-select">
+                                        <option value="">-- Chọn --</option>
+                                        <option value="@GioiTinh.Nam">Nam</option>
+                                        <option value="@GioiTinh.Nu">Nữ</option>
+                                        <option value="@GioiTinh.Khac">Khác</option>
+                                    </select>
+                                    <span asp-validation-for="Gender" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Email" class="form-label fw-medium">Email</label>
+                                    <input asp-for="Email" type="email" class="form-control" placeholder="benhnhan@email.com" />
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Address" class="form-label fw-medium">Địa chỉ</label>
+                                    <input asp-for="Address" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện..." />
+                                    <span asp-validation-for="Address" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Cột phải: Thông tin lịch khám -->
+            <div class="col-12 col-lg-6">
+                <section class="card h-100">
+                    <div class="card-header bg-white py-3">
+                        <h3 class="h6 fw-bold mb-0 text-primary">
+                            <i class="bi bi-calendar-week me-1" aria-hidden="true"></i>
+                            <span>2. Chọn bác sĩ và khung giờ khám</span>
+                        </h3>
+                    </div>
+                    <div class="card-body p-4">
+                        <input type="hidden" id="walkInLichLamViecId" asp-for="LichLamViecId" />
+                        <input type="hidden" id="walkInGioBatDau" asp-for="GioBatDau" />
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="SpecialtyId" class="form-label fw-medium">Chuyên khoa (lọc bác sĩ)</label>
+                                <select asp-for="SpecialtyId" id="walkInSpecialtyId" class="form-select">
+                                    <option value="">Tất cả chuyên khoa</option>
+                                    @foreach (var opt in Model.ChuyenKhoaOptions)
+                                    {
+                                        <option value="@opt.Value" selected="@opt.Selected">@opt.Text</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="NgayHen" class="form-label fw-medium">Ngày khám <span class="text-danger">*</span></label>
+                                <input asp-for="NgayHen" id="walkInNgayHen" asp-format="{0:yyyy-MM-dd}" type="date"
+                                       class="form-control" min="@todayIso" />
+                                <span asp-validation-for="NgayHen" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="DoctorId" class="form-label fw-medium">Bác sĩ khám <span class="text-danger">*</span></label>
+                                <select asp-for="DoctorId" id="walkInDoctorId" class="form-select">
+                                    <option value="">-- Chọn bác sĩ --</option>
+                                    @foreach (var opt in Model.BacSiOptions)
+                                    {
+                                        <option value="@opt.Value" selected="@opt.Selected">@opt.Text</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="DoctorId" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-medium mb-0">
+                                    Khung giờ còn trống <span class="text-danger">*</span>
+                                </label>
+                                <span id="pkWalkInSlotsLoading" class="small text-primary d-none">
+                                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                    Đang tải...
+                                </span>
+                            </div>
+
+                            <div id="pkWalkInSlotsContainer">
+                                @if (!Model.DoctorId.HasValue || !Model.NgayHen.HasValue)
+                                {
+                                    <div class="p-3 rounded border bg-light text-muted small">
+                                        Vui lòng chọn bác sĩ và ngày khám để xem danh sách khung giờ còn trống.
+                                    </div>
+                                }
+                                else if (Model.KhungGios.Count == 0)
+                                {
+                                    <div class="p-3 rounded border bg-light text-muted small">
+                                        Bác sĩ không còn khung giờ trống vào ngày đã chọn.
+                                    </div>
+                                }
+                                else
+                                {
+                                    @foreach (var group in Model.KhungGios.GroupBy(s => s.TenCa))
+                                    {
+                                        <div class="mb-3">
+                                            <div class="small fw-semibold text-muted mb-2">@group.Key</div>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                @foreach (var slot in group)
+                                                {
+                                                    var isSelected = Model.GioBatDau == slot.GioBatDau;
+                                                    <button type="button"
+                                                            class="btn pk-slot-btn @(isSelected ? "active" : "")"
+                                                            aria-pressed="@(isSelected ? "true" : "false")"
+                                                            data-lich-lam-viec-id="@slot.LichLamViecId"
+                                                            data-gio-bat-dau="@slot.GioBatDau.ToString("HH:mm")"
+                                                            onclick="document.getElementById('walkInLichLamViecId').value='@slot.LichLamViecId';document.getElementById('walkInGioBatDau').value='@slot.GioBatDau.ToString("HH:mm")';this.closest('#pkWalkInSlotsContainer').querySelectorAll('.pk-slot-btn').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false');});this.classList.add('active');this.setAttribute('aria-pressed','true');">
+                                                        @slot.GioBatDau.ToString("HH:mm") - @slot.GioKetThuc.ToString("HH:mm")
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                            <span asp-validation-for="GioBatDau" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="LyDoKham" class="form-label fw-medium">Lý do khám / Triệu chứng</label>
+                            <textarea asp-for="LyDoKham" class="form-control" rows="3" maxlength="500"
+                                      placeholder="Nhập triệu chứng hoặc nhu cầu khám của bệnh nhân (không bắt buộc)..."></textarea>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span asp-validation-for="LyDoKham" class="text-danger small"></span>
+                                <span class="small text-muted"><span id="pkWalkInReasonCount">0</span>/500</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded border bg-light mb-4">
+                            <div class="form-check form-switch">
+                                <input asp-for="CheckInNgay" id="walkInCheckInNgay" class="form-check-input" type="checkbox" role="switch" />
+                                <label asp-for="CheckInNgay" class="form-check-label fw-semibold">
+                                    Check-in ngay &amp; cấp số thứ tự khám
+                                </label>
+                            </div>
+                            <div class="small text-muted mt-1">
+                                Lịch hẹn được tạo với trạng thái <strong>Đã xác nhận</strong>; nếu bật tùy chọn này, hệ thống sẽ chuyển sang <strong>Đã check-in</strong> và cấp số thứ tự ngay.
+                            </div>
+                            <div id="pkCheckInNgayHint" class="small text-warning mt-1 @(Model.NgayHen == Model.NgayMacDinh ? "d-none" : "")">
+                                <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>
+                                Chỉ áp dụng check-in ngay cho lịch hẹn trong ngày hôm nay.
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                <span>Tạo lịch trực tiếp</span>
+                            </button>
+                            <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index" class="btn btn-secondary">Hủy</a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/letan.js" asp-append-version="true"></script>
+}

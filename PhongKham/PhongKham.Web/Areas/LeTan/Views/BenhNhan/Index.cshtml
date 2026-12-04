@@ -1,0 +1,207 @@
+@model BenhNhanLeTanIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý bệnh nhân";
+    var ds = Model.DanhSach;
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Danh sách bệnh nhân</h2>
+        <p class="text-muted small mb-0">Tra cứu theo họ tên, SĐT, mã bệnh nhân, số CCCD; thêm mới và cập nhật thông tin.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-person-plus" aria-hidden="true"></i>
+            <span>Thêm bệnh nhân</span>
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-area="LeTan" asp-controller="BenhNhan" asp-action="Index" class="row g-2 align-items-center">
+            <div class="col-12 col-md">
+                <input type="search" name="tuKhoa" value="@Model.TuKhoa" class="form-control"
+                       placeholder="Tìm theo họ tên, số điện thoại, mã bệnh nhân (BN...), số CCCD/CMND..."
+                       aria-label="Tìm kiếm bệnh nhân" />
+            </div>
+            <div class="col-12 col-md-auto d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 flex-md-grow-0">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Tìm kiếm</span>
+                </button>
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span>Đặt lại</span>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (ds.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-people fs-1 text-muted opacity-50 d-block mb-2" aria-hidden="true"></i>
+            <p class="text-muted mb-3">Không tìm thấy bệnh nhân nào phù hợp.</p>
+            <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                <span>Thêm bệnh nhân mới</span>
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Mobile Cards (< 768px) -->
+    <div class="d-flex flex-column gap-3 d-md-none">
+        @foreach (var item in ds.Items)
+        {
+            <article class="card">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <span class="fw-bold text-primary">@item.PatientCode</span>
+                            @if (!string.IsNullOrWhiteSpace(item.MaHoSo))
+                            {
+                                <span class="small text-muted ms-1">• @item.MaHoSo</span>
+                            }
+                        </div>
+                        @if (item.CoTaiKhoan)
+                        {
+                            <span class="badge rounded-pill text-bg-primary">Có tài khoản</span>
+                        }
+                        else
+                        {
+                            <span class="badge rounded-pill text-bg-secondary">Tại quầy</span>
+                        }
+                    </div>
+
+                    <h3 class="h6 fw-bold mb-1">@item.FullName</h3>
+                    <div class="small text-muted mb-2">
+                        @item.TenGioiTinh
+                        @if (item.DateOfBirth.HasValue)
+                        {
+                            <span> • NS: @item.DateOfBirth.Value.ToString("dd/MM/yyyy")</span>
+                        }
+                    </div>
+                    <div class="small text-dark mb-3">
+                        <div>SĐT: @(item.Phone ?? "—")</div>
+                        <div>CCCD: @(item.IdentityNumber ?? "—")</div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Details" asp-route-id="@item.Id"
+                           class="btn btn-outline-primary btn-sm flex-fill">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                            <span>Chi tiết</span>
+                        </a>
+                        <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Edit" asp-route-id="@item.Id"
+                           class="btn btn-secondary btn-sm flex-fill">
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                            <span>Sửa</span>
+                        </a>
+                        <a asp-area="LeTan" asp-controller="LichHen" asp-action="TaoTrucTiep" asp-route-patientId="@item.Id"
+                           class="btn btn-primary btn-sm flex-fill">
+                            <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                            <span>Đặt lịch</span>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <!-- Desktop Table (>= 768px) -->
+    <div class="card d-none d-md-block">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Danh sách bệnh nhân</span>
+            <span class="small text-muted">Tổng: <strong class="text-dark">@ds.TotalCount</strong> bệnh nhân</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 pk-price-table">
+                <thead>
+                    <tr>
+                        <th>Mã BN / Hồ sơ</th>
+                        <th>Họ và tên</th>
+                        <th>Ngày sinh / Giới tính</th>
+                        <th>Liên hệ &amp; CCCD</th>
+                        <th>Tài khoản</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ds.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-primary">@item.PatientCode</div>
+                                <div class="small text-muted">@(item.MaHoSo ?? "Chưa có HS")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.FullName</div>
+                                <div class="small text-muted">@item.SoLichHen lượt hẹn</div>
+                            </td>
+                            <td>
+                                <div>@(item.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</div>
+                                <div class="small text-muted">@item.TenGioiTinh</div>
+                            </td>
+                            <td>
+                                <div class="small text-dark">SĐT: @(item.Phone ?? "—")</div>
+                                <div class="small text-muted">CCCD: @(item.IdentityNumber ?? "—")</div>
+                            </td>
+                            <td>
+                                @if (item.CoTaiKhoan)
+                                {
+                                    <span class="badge rounded-pill text-bg-primary">Có tài khoản</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-secondary">Tại quầy</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Details" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                        <span>Chi tiết</span>
+                                    </a>
+                                    <a asp-area="LeTan" asp-controller="BenhNhan" asp-action="Edit" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-secondary">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        <span>Sửa</span>
+                                    </a>
+                                    <a asp-area="LeTan" asp-controller="LichHen" asp-action="TaoTrucTiep" asp-route-patientId="@item.Id"
+                                       class="btn btn-sm btn-primary">
+                                        <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                                        <span>Đặt lịch</span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <partial name="_LeTanPaginationPartial" model="@(new LeTanPaginationViewModel
+    {
+        PageIndex = ds.PageIndex,
+        TotalPages = ds.TotalPages,
+        TotalCount = ds.TotalCount,
+        StartItem = ds.StartItem,
+        EndItem = ds.EndItem,
+        ItemLabel = "bệnh nhân",
+        Controller = "BenhNhan",
+        RouteValues = new Dictionary<string, string?>
+        {
+            ["tuKhoa"] = Model.TuKhoa
+        }
+    })" />
+}

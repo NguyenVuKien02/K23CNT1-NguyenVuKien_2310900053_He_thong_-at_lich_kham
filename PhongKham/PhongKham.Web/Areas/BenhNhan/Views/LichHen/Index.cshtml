@@ -1,0 +1,282 @@
+@model PhongKham.Web.ViewModels.BenhNhan.LichHenIndexViewModel
+@{
+    ViewData["Title"] = "Lịch hẹn của tôi";
+    var trangThaiFilters = new[]
+    {
+        TrangThaiLichHen.ChoXacNhan,
+        TrangThaiLichHen.DaXacNhan,
+        TrangThaiLichHen.DaCheckIn,
+        TrangThaiLichHen.DangKham,
+        TrangThaiLichHen.HoanThanh,
+        TrangThaiLichHen.DaHuy,
+        TrangThaiLichHen.VangMat
+    };
+}
+
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Lịch hẹn của tôi</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Lịch hẹn của tôi</h1>
+        <p class="text-muted mb-0">Theo dõi trạng thái lịch khám, đổi khung giờ hoặc hủy lịch khi có thay đổi.</p>
+    </div>
+    <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="DatLich" class="btn btn-primary flex-shrink-0">
+        <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+        <span>Đặt lịch khám mới</span>
+    </a>
+</div>
+
+<!-- Bộ lọc trạng thái -->
+<div class="mb-4">
+    <div class="pk-filter-scroll" role="navigation" aria-label="Lọc lịch hẹn theo trạng thái">
+        <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="Index"
+           class="pk-filter-pill @(!Model.TrangThaiDangLoc.HasValue ? "is-active" : "")">
+            <span>Tất cả</span>
+            <span class="badge rounded-pill @(!Model.TrangThaiDangLoc.HasValue ? "bg-white text-primary" : "bg-light text-dark")">@Model.TongTatCa</span>
+        </a>
+
+        @foreach (var status in trangThaiFilters)
+        {
+            var count = Model.DemTheoTrangThai.TryGetValue(status, out var val) ? val : 0;
+            var active = Model.TrangThaiDangLoc == status;
+            <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="Index" asp-route-trangThai="@((int)status)"
+               class="pk-filter-pill @(active ? "is-active" : "")">
+                <span>@EnumDisplayHelper.TenTrangThaiLichHen(status)</span>
+                <span class="badge rounded-pill @(active ? "bg-white text-primary" : "bg-light text-dark")">@count</span>
+            </a>
+        }
+    </div>
+</div>
+
+@if (Model.DanhSach.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-calendar2-x fs-1 text-muted opacity-50 d-block mb-3" aria-hidden="true"></i>
+            <h2 class="h5 fw-bold mb-2">Chưa có lịch hẹn nào</h2>
+            <p class="text-muted mb-4">
+                @if (Model.TrangThaiDangLoc.HasValue)
+                {
+                    <span>Bạn chưa có lịch hẹn nào ở trạng thái "@EnumDisplayHelper.TenTrangThaiLichHen(Model.TrangThaiDangLoc.Value)".</span>
+                }
+                else
+                {
+                    <span>Hãy đặt lịch khám trực tuyến để chủ động chọn bác sĩ và khung giờ phù hợp.</span>
+                }
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                @if (Model.TrangThaiDangLoc.HasValue)
+                {
+                    <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="Index" class="btn btn-secondary">
+                        Xem tất cả lịch hẹn
+                    </a>
+                }
+                <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="DatLich" class="btn btn-primary">
+                    <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                    <span>Đặt lịch khám ngay</span>
+                </a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Mobile Cards (< 768px) -->
+    <div class="d-flex flex-column gap-3 d-md-none">
+        @foreach (var item in Model.DanhSach.Items)
+        {
+            <article class="card">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <span class="fw-bold text-primary">@item.MaLichHen</span>
+                            @if (item.SoThuTu.HasValue)
+                            {
+                                <span class="badge rounded-pill pk-badge-teal ms-1">STT #@item.SoThuTu</span>
+                            }
+                        </div>
+                        <trang-thai-lich-hen trang-thai="@item.TrangThai"></trang-thai-lich-hen>
+                    </div>
+
+                    <h2 class="h6 fw-bold mb-1">@item.DoctorDisplayName</h2>
+                    <div class="small text-muted mb-2">@item.SpecialtyName</div>
+
+                    <div class="p-2 rounded bg-light border small mb-3">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-calendar-event text-primary" aria-hidden="true"></i>
+                            <span class="fw-semibold">@EnumDisplayHelper.TenThuTrongTuan(item.NgayHen.DayOfWeek), @item.NgayHen.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-clock text-primary" aria-hidden="true"></i>
+                            <span>@item.TenCa: <strong>@item.GioBatDau.ToString("HH:mm") - @item.GioKetThuc.ToString("HH:mm")</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="ChiTiet" asp-route-id="@item.Id"
+                           class="btn btn-outline-primary btn-sm flex-fill">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                            <span>Chi tiết</span>
+                        </a>
+                        @if (item.CoTheDoiLich)
+                        {
+                            <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="DoiLich" asp-route-id="@item.Id"
+                               class="btn btn-secondary btn-sm flex-fill">
+                                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                                <span>Đổi lịch</span>
+                            </a>
+                        }
+                        @if (item.CoTheHuy)
+                        {
+                            <button type="button"
+                                    class="btn btn-danger btn-sm flex-fill"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#pkHuyLichModal"
+                                    data-lich-hen-id="@item.Id"
+                                    data-ma-lich-hen="@item.MaLichHen"
+                                    data-doctor-name="@item.DoctorDisplayName"
+                                    data-thoi-gian="@($"{item.GioBatDau:HH:mm} - {item.NgayHen:dd/MM/yyyy}")"
+                                    data-return-to="Index">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                <span>Hủy</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <!-- Desktop Table (>= 768px) -->
+    <div class="card d-none d-md-block">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 pk-price-table">
+                <thead>
+                    <tr>
+                        <th>Mã lịch</th>
+                        <th>Bác sĩ &amp; Chuyên khoa</th>
+                        <th>Ngày &amp; Giờ khám</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.DanhSach.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-primary">@item.MaLichHen</div>
+                                <div class="small text-muted">@EnumDisplayHelper.TenHinhThucDat(item.HinhThucDat)</div>
+                                @if (item.SoThuTu.HasValue)
+                                {
+                                    <span class="badge rounded-pill pk-badge-teal mt-1">STT #@item.SoThuTu</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.DoctorDisplayName</div>
+                                <div class="small text-muted">@item.SpecialtyName • @item.ConsultationFee.ToString("N0") đ</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.NgayHen.ToString("dd/MM/yyyy")</div>
+                                <div class="small text-muted">@item.TenCa: @item.GioBatDau.ToString("HH:mm") - @item.GioKetThuc.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <trang-thai-lich-hen trang-thai="@item.TrangThai"></trang-thai-lich-hen>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                                    <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="ChiTiet" asp-route-id="@item.Id"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                        <span>Chi tiết</span>
+                                    </a>
+                                    @if (item.CoTheDoiLich)
+                                    {
+                                        <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="DoiLich" asp-route-id="@item.Id"
+                                           class="btn btn-secondary btn-sm">
+                                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                                            <span>Đổi lịch</span>
+                                        </a>
+                                    }
+                                    @if (item.CoTheHuy)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-danger btn-sm"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#pkHuyLichModal"
+                                                data-lich-hen-id="@item.Id"
+                                                data-ma-lich-hen="@item.MaLichHen"
+                                                data-doctor-name="@item.DoctorDisplayName"
+                                                data-thoi-gian="@($"{item.GioBatDau:HH:mm} - {item.NgayHen:dd/MM/yyyy}")"
+                                                data-return-to="Index">
+                                            <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                            <span>Hủy</span>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.DanhSach.TotalPages > 1)
+    {
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-4">
+            <div class="small text-muted">
+                Hiển thị @Model.DanhSach.StartItem–@Model.DanhSach.EndItem trên tổng số @Model.DanhSach.TotalCount lịch hẹn
+            </div>
+            <nav aria-label="Phân trang lịch hẹn">
+                <ul class="pagination mb-0 gap-1">
+                    <li class="page-item @(Model.DanhSach.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-area="BenhNhan"
+                           asp-controller="LichHen"
+                           asp-action="Index"
+                           asp-route-trangThai="@(Model.TrangThaiDangLoc.HasValue ? (int?)Model.TrangThaiDangLoc.Value : null)"
+                           asp-route-page="@(Model.DanhSach.PageIndex - 1)"
+                           aria-label="Trang trước">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    @for (var i = 1; i <= Model.DanhSach.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.DanhSach.PageIndex ? "active" : "")">
+                            <a class="page-link"
+                               asp-area="BenhNhan"
+                               asp-controller="LichHen"
+                               asp-action="Index"
+                               asp-route-trangThai="@(Model.TrangThaiDangLoc.HasValue ? (int?)Model.TrangThaiDangLoc.Value : null)"
+                               asp-route-page="@i">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.DanhSach.HasNextPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-area="BenhNhan"
+                           asp-controller="LichHen"
+                           asp-action="Index"
+                           asp-route-trangThai="@(Model.TrangThaiDangLoc.HasValue ? (int?)Model.TrangThaiDangLoc.Value : null)"
+                           asp-route-page="@(Model.DanhSach.PageIndex + 1)"
+                           aria-label="Trang sau">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+}
+
+<partial name="_HuyLichModalPartial" />
+
+@section Scripts {
+    <script src="~/js/benhnhan-booking.js" asp-append-version="true"></script>
+}

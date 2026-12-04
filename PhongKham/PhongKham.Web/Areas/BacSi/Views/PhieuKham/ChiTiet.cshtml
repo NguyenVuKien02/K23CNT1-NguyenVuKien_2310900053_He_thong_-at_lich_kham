@@ -1,0 +1,1064 @@
+@using System.Globalization
+@model PhieuKhamChiTietViewModel
+@{
+    ViewData["Title"] = $"Phiếu khám {Model.MaPhieuKham}";
+    var isTabThongTin = Model.ActiveTab == "thong-tin";
+    var isTabDonThuoc = Model.ActiveTab == "don-thuoc";
+    var isTabDichVu = Model.ActiveTab == "dich-vu";
+
+    var donThuocCount = Model.DonThuoc?.ChiTiet.Count ?? 0;
+    var dichVuCount = Model.ChiDinhDichVus.Count;
+
+    var hs = Model.HoSoBenhAn;
+    int? tuoi = null;
+    if (hs.DateOfBirth.HasValue)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var age = today.Year - hs.DateOfBirth.Value.Year;
+        if (hs.DateOfBirth.Value > today.AddYears(-age))
+        {
+            age--;
+        }
+        tuoi = age >= 0 ? age : null;
+    }
+
+    static bool IsClickableUrl(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        var trimmed = path.Trim();
+        return trimmed.StartsWith("/", StringComparison.Ordinal) ||
+               trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+               trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h2 class="h4 fw-bold mb-0">Phiếu khám @Model.MaPhieuKham</h2>
+            @if (Model.TrangThai == TrangThaiPhieuKham.HoanThanh)
+            {
+                <span class="badge rounded-pill pk-status-badge pk-status-hoan-thanh">Hoàn thành</span>
+            }
+            else
+            {
+                <span class="badge rounded-pill pk-status-badge pk-status-dang-kham">Đang khám</span>
+            }
+            @if (Model.SoThuTu.HasValue)
+            {
+                <span class="badge rounded-pill pk-status-badge pk-status-da-check-in">STT #@Model.SoThuTu</span>
+            }
+        </div>
+        <div class="small text-muted">
+            Ngày khám: <strong class="text-dark">@Model.NgayKham.ToString("dd/MM/yyyy HH:mm")</strong>
+            @if (!string.IsNullOrWhiteSpace(Model.MaLichHen))
+            {
+                <span>• Lịch hẹn: <strong class="text-dark">@Model.MaLichHen</strong></span>
+                @if (Model.GioBatDau.HasValue && Model.GioKetThuc.HasValue)
+                {
+                    <span>(@Model.GioBatDau.Value.ToString("HH:mm") – @Model.GioKetThuc.Value.ToString("HH:mm"))</span>
+                }
+            }
+            <span>• BS. <strong class="text-dark">@Model.DoctorName</strong> (@Model.SpecialtyName)</span>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="BacSi" asp-controller="DanhSachCho" asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Danh sách chờ</span>
+        </a>
+        <a asp-area="BacSi" asp-controller="PhieuKham" asp-action="Index" class="btn btn-outline-primary">
+            <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+            <span>Phiếu khám</span>
+        </a>
+        @if (!Model.IsReadOnly)
+        {
+            <form method="post"
+                  asp-area="BacSi"
+                  asp-controller="PhieuKham"
+                  asp-action="HoanTat"
+                  asp-route-id="@Model.Id"
+                  id="pkHoanTatForm"
+                  class="d-inline">
+                <button type="submit"
+                        id="pkHoanTatBtn"
+                        class="btn btn-success"
+                        data-confirm="Xác nhận hoàn tất khám bệnh? Sau khi hoàn tất: phiếu khám sẽ bị khóa (chỉ đọc), tồn kho thuốc sẽ được trừ và hóa đơn thanh toán sẽ được tạo."
+                        data-confirm-title="Hoàn tất khám bệnh"
+                        data-confirm-btn="Hoàn tất khám"
+                        data-confirm-variant="success">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                    <span>Hoàn tất khám</span>
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (Model.IsReadOnly)
+{
+    <div class="alert alert-success d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4" role="alert">
+        <div>
+            <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>
+            <strong>Phiếu khám đã hoàn tất và được khóa.</strong> Mọi thông tin chỉ hiển thị ở chế độ chỉ đọc.
+        </div>
+        @if (Model.HoaDon is not null)
+        {
+            <div class="small bg-white text-dark px-3 py-2 rounded border">
+                Hóa đơn: <strong>@Model.HoaDon.MaHoaDon</strong> •
+                Tổng: <strong class="text-primary">@Model.HoaDon.ThanhTien.ToString("N0") đ</strong>
+                (@EnumDisplayHelper.TenTrangThaiHoaDon(Model.HoaDon.TrangThai))
+            </div>
+        }
+    </div>
+}
+
+<div class="row g-4">
+    <!-- Cột trái: 3 tab chuyên môn -->
+    <div class="col-12 col-xl-8">
+        <div class="card">
+            <div class="card-header bg-white pb-0 pt-3 px-3">
+                <ul class="nav nav-tabs border-bottom-0" id="pkPhieuKhamTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link @(isTabThongTin ? "active fw-semibold" : "")"
+                                id="tab-btn-thong-tin"
+                                data-bs-toggle="tab"
+                                data-bs-target="#tab-pane-thong-tin"
+                                data-pk-tab="thong-tin"
+                                type="button"
+                                role="tab"
+                                aria-controls="tab-pane-thong-tin"
+                                aria-selected="@(isTabThongTin ? "true" : "false")">
+                            <i class="bi bi-heart-pulse me-1" aria-hidden="true"></i>
+                            <span>Thông tin khám</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link @(isTabDonThuoc ? "active fw-semibold" : "")"
+                                id="tab-btn-don-thuoc"
+                                data-bs-toggle="tab"
+                                data-bs-target="#tab-pane-don-thuoc"
+                                data-pk-tab="don-thuoc"
+                                type="button"
+                                role="tab"
+                                aria-controls="tab-pane-don-thuoc"
+                                aria-selected="@(isTabDonThuoc ? "true" : "false")">
+                            <i class="bi bi-capsule me-1" aria-hidden="true"></i>
+                            <span>Kê đơn thuốc</span>
+                            @if (donThuocCount > 0)
+                            {
+                                <span class="badge rounded-pill text-bg-primary ms-1">@donThuocCount</span>
+                            }
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link @(isTabDichVu ? "active fw-semibold" : "")"
+                                id="tab-btn-dich-vu"
+                                data-bs-toggle="tab"
+                                data-bs-target="#tab-pane-dich-vu"
+                                data-pk-tab="dich-vu"
+                                type="button"
+                                role="tab"
+                                aria-controls="tab-pane-dich-vu"
+                                aria-selected="@(isTabDichVu ? "true" : "false")">
+                            <i class="bi bi-clipboard2-data me-1" aria-hidden="true"></i>
+                            <span>Chỉ định dịch vụ</span>
+                            @if (dichVuCount > 0)
+                            {
+                                <span class="badge rounded-pill text-bg-primary ms-1">@dichVuCount</span>
+                            }
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="tab-content" id="pkPhieuKhamTabContent">
+                    <!-- Tab 1: Thông tin khám -->
+                    <div class="tab-pane fade @(isTabThongTin ? "show active" : "")"
+                         id="tab-pane-thong-tin"
+                         role="tabpanel"
+                         aria-labelledby="tab-btn-thong-tin">
+                        <form method="post"
+                              asp-area="BacSi"
+                              asp-controller="PhieuKham"
+                              asp-action="LuuThongTinKham"
+                              asp-route-id="@Model.Id"
+                              id="pkThongTinKhamForm"
+                              novalidate>
+                            @if (isTabThongTin && !ViewData.ModelState.IsValid)
+                            {
+                                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                            }
+
+                            <fieldset disabled="@(Model.IsReadOnly ? "disabled" : null)">
+                                <div class="mb-4">
+                                    <label asp-for="ThongTinKham.TrieuChung" class="form-label fw-semibold"></label>
+                                    <textarea asp-for="ThongTinKham.TrieuChung" class="form-control" rows="3"
+                                              placeholder="Ghi nhận triệu chứng lâm sàng, bệnh sử hiện tại..."></textarea>
+                                    <span asp-validation-for="ThongTinKham.TrieuChung" class="text-danger small"></span>
+                                </div>
+
+                                <div class="p-3 rounded bg-light border mb-4">
+                                    <h3 class="h6 fw-bold text-primary mb-3">
+                                        <i class="bi bi-activity me-1" aria-hidden="true"></i>Chỉ số sinh hiệu (tùy chọn)
+                                    </h3>
+                                    <div class="row g-3">
+                                        <div class="col-6 col-md-4">
+                                            <label asp-for="ThongTinKham.NhietDo" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThongTinKham.NhietDo"
+                                                   type="number"
+                                                   step="0.1"
+                                                   min="30"
+                                                   max="45"
+                                                   value="@Model.ThongTinKham.NhietDo?.ToString(CultureInfo.InvariantCulture)"
+                                                   class="form-control"
+                                                   placeholder="30 – 45" />
+                                            <span asp-validation-for="ThongTinKham.NhietDo" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-6 col-md-4">
+                                            <label asp-for="ThongTinKham.Mach" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThongTinKham.Mach"
+                                                   type="number"
+                                                   step="1"
+                                                   min="20"
+                                                   max="250"
+                                                   class="form-control"
+                                                   placeholder="20 – 250" />
+                                            <span asp-validation-for="ThongTinKham.Mach" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-6 col-md-4">
+                                            <label asp-for="ThongTinKham.HuyetApTamThu" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThongTinKham.HuyetApTamThu"
+                                                   type="number"
+                                                   step="1"
+                                                   min="40"
+                                                   max="300"
+                                                   class="form-control"
+                                                   placeholder="40 – 300" />
+                                            <span asp-validation-for="ThongTinKham.HuyetApTamThu" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-6 col-md-4">
+                                            <label asp-for="ThongTinKham.HuyetApTamTruong" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThongTinKham.HuyetApTamTruong"
+                                                   type="number"
+                                                   step="1"
+                                                   min="20"
+                                                   max="200"
+                                                   class="form-control"
+                                                   placeholder="20 – 200" />
+                                            <span asp-validation-for="ThongTinKham.HuyetApTamTruong" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-6 col-md-4">
+                                            <label asp-for="ThongTinKham.CanNang" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThongTinKham.CanNang"
+                                                   type="number"
+                                                   step="0.1"
+                                                   min="0.5"
+                                                   max="500"
+                                                   value="@Model.ThongTinKham.CanNang?.ToString(CultureInfo.InvariantCulture)"
+                                                   class="form-control"
+                                                   placeholder="0.5 – 500" />
+                                            <span asp-validation-for="ThongTinKham.CanNang" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-6 col-md-4">
+                                            <label asp-for="ThongTinKham.ChieuCao" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThongTinKham.ChieuCao"
+                                                   type="number"
+                                                   step="0.1"
+                                                   min="20"
+                                                   max="250"
+                                                   value="@Model.ThongTinKham.ChieuCao?.ToString(CultureInfo.InvariantCulture)"
+                                                   class="form-control"
+                                                   placeholder="20 – 250" />
+                                            <span asp-validation-for="ThongTinKham.ChieuCao" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="ThongTinKham.ChanDoan" class="form-label fw-semibold"></label>
+                                    <span class="badge text-bg-warning text-dark ms-1">Bắt buộc khi hoàn tất</span>
+                                    <textarea asp-for="ThongTinKham.ChanDoan" class="form-control" rows="3"
+                                              placeholder="Nhập chẩn đoán bệnh..."></textarea>
+                                    <span asp-validation-for="ThongTinKham.ChanDoan" class="text-danger small"></span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="ThongTinKham.KetLuan" class="form-label fw-semibold"></label>
+                                    <textarea asp-for="ThongTinKham.KetLuan" class="form-control" rows="2"
+                                              placeholder="Kết luận sau khám và xét nghiệm (nếu có)..."></textarea>
+                                    <span asp-validation-for="ThongTinKham.KetLuan" class="text-danger small"></span>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-8">
+                                        <label asp-for="ThongTinKham.LoiDanBacSi" class="form-label fw-semibold"></label>
+                                        <textarea asp-for="ThongTinKham.LoiDanBacSi" class="form-control" rows="2"
+                                                  placeholder="Chế độ sinh hoạt, ăn uống, lưu ý theo dõi..."></textarea>
+                                        <span asp-validation-for="ThongTinKham.LoiDanBacSi" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label asp-for="ThongTinKham.NgayTaiKham" class="form-label fw-semibold"></label>
+                                        <input asp-for="ThongTinKham.NgayTaiKham"
+                                               asp-format="{0:yyyy-MM-dd}"
+                                               type="date"
+                                               class="form-control" />
+                                        <span asp-validation-for="ThongTinKham.NgayTaiKham" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            @if (!Model.IsReadOnly)
+                            {
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 pt-3 border-top">
+                                    <div class="small text-muted d-none" id="pkUnsavedBadge">
+                                        <span class="badge text-bg-warning text-dark">
+                                            <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Có thay đổi chưa lưu nháp
+                                        </span>
+                                    </div>
+                                    <div class="ms-auto">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-save" aria-hidden="true"></i>
+                                            <span>Lưu nháp</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </form>
+                    </div>
+
+                    <!-- Tab 2: Kê đơn thuốc -->
+                    <div class="tab-pane fade @(isTabDonThuoc ? "show active" : "")"
+                         id="tab-pane-don-thuoc"
+                         role="tabpanel"
+                         aria-labelledby="tab-btn-don-thuoc">
+                        @if (ViewData["DonThuocError"] is string donThuocErr && !string.IsNullOrWhiteSpace(donThuocErr))
+                        {
+                            <div class="alert alert-danger" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>@donThuocErr
+                            </div>
+                        }
+                        else if (isTabDonThuoc && !ViewData.ModelState.IsValid)
+                        {
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        }
+
+                        @if (!Model.IsReadOnly)
+                        {
+                            <div class="p-3 rounded bg-light border mb-4">
+                                <h3 class="h6 fw-bold text-primary mb-3">
+                                    <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Thêm thuốc vào đơn
+                                </h3>
+                                <form method="post"
+                                      asp-area="BacSi"
+                                      asp-controller="PhieuKham"
+                                      asp-action="ThemThuoc"
+                                      asp-route-id="@Model.Id"
+                                      novalidate>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-md-7">
+                                            <label asp-for="ThemThuoc.MedicineId" class="form-label small fw-medium"></label>
+                                            <span class="text-danger">*</span>
+                                            <select asp-for="ThemThuoc.MedicineId" class="form-select" id="pkMedicineSelect">
+                                                <option value="">-- Chọn thuốc --</option>
+                                                @foreach (var med in Model.ThuocOptions)
+                                                {
+                                                    <option value="@med.Id"
+                                                            data-stock="@med.StockQuantity"
+                                                            data-unit="@med.Unit"
+                                                            data-price="@med.Price.ToString("N0")">
+                                                        @med.Name (@med.Unit) — Tồn: @med.StockQuantity — @med.Price.ToString("N0") đ
+                                                    </option>
+                                                }
+                                            </select>
+                                            <span asp-validation-for="ThemThuoc.MedicineId" class="text-danger small"></span>
+                                            <div id="pkMedicineStockHint" class="small mt-1 d-none"></div>
+                                        </div>
+                                        <div class="col-6 col-md-2">
+                                            <label asp-for="ThemThuoc.SoLuong" class="form-label small fw-medium"></label>
+                                            <span class="text-danger">*</span>
+                                            <input asp-for="ThemThuoc.SoLuong" type="number" min="1" step="1" class="form-control" id="pkMedicineQtyInput" />
+                                            <span asp-validation-for="ThemThuoc.SoLuong" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label asp-for="ThemThuoc.SoNgayDung" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThemThuoc.SoNgayDung" type="number" min="1" max="365" step="1" class="form-control" placeholder="VD: 5" />
+                                            <span asp-validation-for="ThemThuoc.SoNgayDung" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label asp-for="ThemThuoc.LieuDung" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThemThuoc.LieuDung" class="form-control" placeholder="VD: Sáng 1 viên, tối 1 viên" />
+                                            <span asp-validation-for="ThemThuoc.LieuDung" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label asp-for="ThemThuoc.CachDung" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThemThuoc.CachDung" class="form-control" placeholder="VD: Uống sau ăn" />
+                                            <span asp-validation-for="ThemThuoc.CachDung" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label asp-for="ThemThuoc.GhiChu" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThemThuoc.GhiChu" class="form-control" placeholder="Ghi chú thêm (nếu có)" />
+                                            <span asp-validation-for="ThemThuoc.GhiChu" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 text-end">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                            <span>Thêm vào đơn</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        }
+
+                        <h3 class="h6 fw-bold mb-3">Danh sách thuốc đã kê</h3>
+                        @if (Model.DonThuoc is null || Model.DonThuoc.ChiTiet.Count == 0)
+                        {
+                            <div class="text-center py-4 border rounded bg-light text-muted mb-4">
+                                <i class="bi bi-capsule fs-3 d-block opacity-50 mb-1" aria-hidden="true"></i>
+                                Chưa có thuốc nào trong đơn thuốc này.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive mb-4">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Tên thuốc</th>
+                                            <th class="text-center">SL</th>
+                                            <th>Liều &amp; Cách dùng</th>
+                                            <th class="text-end">Đơn giá</th>
+                                            <th class="text-end">Thành tiền</th>
+                                            @if (!Model.IsReadOnly)
+                                            {
+                                                <th class="text-end">Thao tác</th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var ct in Model.DonThuoc.ChiTiet)
+                                        {
+                                            var isOverStock = !Model.IsReadOnly && ct.SoLuong > ct.StockQuantity;
+                                            <tr class="@(isOverStock ? "table-danger" : "")">
+                                                <td>
+                                                    <div class="fw-semibold text-dark">@ct.MedicineName</div>
+                                                    <div class="small text-muted">
+                                                        @ct.Unit
+                                                        @if (!string.IsNullOrWhiteSpace(ct.ActiveIngredient))
+                                                        {
+                                                            <span>• @ct.ActiveIngredient</span>
+                                                        }
+                                                        @if (!Model.IsReadOnly)
+                                                        {
+                                                            <span>• Tồn: <strong>@ct.StockQuantity</strong></span>
+                                                        }
+                                                    </div>
+                                                    @if (isOverStock)
+                                                    {
+                                                        <div class="small text-danger fw-semibold">
+                                                            Vượt tồn kho hiện tại (@ct.StockQuantity @ct.Unit)!
+                                                        </div>
+                                                    }
+                                                </td>
+                                                <td class="text-center fw-semibold">@ct.SoLuong</td>
+                                                <td class="small">
+                                                    @if (!string.IsNullOrWhiteSpace(ct.LieuDung))
+                                                    {
+                                                        <div><strong>Liều:</strong> @ct.LieuDung</div>
+                                                    }
+                                                    @if (!string.IsNullOrWhiteSpace(ct.CachDung))
+                                                    {
+                                                        <div><strong>Cách dùng:</strong> @ct.CachDung</div>
+                                                    }
+                                                    @if (ct.SoNgayDung.HasValue)
+                                                    {
+                                                        <div class="text-muted">Dùng trong @ct.SoNgayDung ngày</div>
+                                                    }
+                                                    @if (!string.IsNullOrWhiteSpace(ct.GhiChu))
+                                                    {
+                                                        <div class="text-muted fst-italic">@ct.GhiChu</div>
+                                                    }
+                                                    @if (string.IsNullOrWhiteSpace(ct.LieuDung) &&
+                                                         string.IsNullOrWhiteSpace(ct.CachDung) &&
+                                                         !ct.SoNgayDung.HasValue &&
+                                                         string.IsNullOrWhiteSpace(ct.GhiChu))
+                                                    {
+                                                        <span class="text-muted">—</span>
+                                                    }
+                                                </td>
+                                                <td class="text-end text-nowrap">@ct.DonGia.ToString("N0") đ</td>
+                                                <td class="text-end fw-semibold text-nowrap">@ct.ThanhTien.ToString("N0") đ</td>
+                                                @if (!Model.IsReadOnly)
+                                                {
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button"
+                                                                class="btn btn-outline-primary btn-sm pk-edit-thuoc-btn"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#pkEditThuocModal"
+                                                                data-id="@ct.Id"
+                                                                data-name="@ct.MedicineName"
+                                                                data-unit="@ct.Unit"
+                                                                data-stock="@ct.StockQuantity"
+                                                                data-soluong="@ct.SoLuong"
+                                                                data-lieudung="@(ct.LieuDung ?? "")"
+                                                                data-cachdung="@(ct.CachDung ?? "")"
+                                                                data-songaydung="@(ct.SoNgayDung?.ToString() ?? "")"
+                                                                data-ghichu="@(ct.GhiChu ?? "")">
+                                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                        </button>
+                                                        <form method="post"
+                                                              asp-area="BacSi"
+                                                              asp-controller="PhieuKham"
+                                                              asp-action="XoaDongThuoc"
+                                                              asp-route-id="@Model.Id"
+                                                              class="d-inline">
+                                                            <input type="hidden" name="chiTietId" value="@ct.Id" />
+                                                            <button type="submit"
+                                                                    class="btn btn-outline-danger btn-sm"
+                                                                    data-confirm="Xóa thuốc &quot;@ct.MedicineName&quot; khỏi đơn thuốc?"
+                                                                    data-confirm-title="Xác nhận xóa thuốc"
+                                                                    data-confirm-btn="Xóa"
+                                                                    data-confirm-variant="danger">
+                                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-light">
+                                            <td colspan="4" class="text-end fw-bold">Tổng tiền thuốc:</td>
+                                            <td class="text-end fw-bold text-primary text-nowrap">
+                                                @Model.DonThuoc.TongTienThuoc.ToString("N0") đ
+                                            </td>
+                                            @if (!Model.IsReadOnly)
+                                            {
+                                                <td></td>
+                                            }
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        }
+
+                        <form method="post"
+                              asp-area="BacSi"
+                              asp-controller="PhieuKham"
+                              asp-action="LuuGhiChuDonThuoc"
+                              asp-route-id="@Model.Id">
+                            <div class="mb-2">
+                                <label for="pkDonThuocGhiChu" class="form-label small fw-semibold">Ghi chú chung đơn thuốc</label>
+                                <textarea id="pkDonThuocGhiChu"
+                                          name="ghiChu"
+                                          class="form-control"
+                                          rows="2"
+                                          maxlength="500"
+                                          disabled="@(Model.IsReadOnly ? "disabled" : null)"
+                                          placeholder="Lời dặn chung khi dùng đơn thuốc...">@(Model.DonThuoc?.GhiChu)</textarea>
+                            </div>
+                            @if (!Model.IsReadOnly)
+                            {
+                                <div class="text-end">
+                                    <button type="submit" class="btn btn-secondary btn-sm">
+                                        <i class="bi bi-save" aria-hidden="true"></i>
+                                        <span>Lưu ghi chú đơn thuốc</span>
+                                    </button>
+                                </div>
+                            }
+                        </form>
+                    </div>
+
+                    <!-- Tab 3: Chỉ định dịch vụ -->
+                    <div class="tab-pane fade @(isTabDichVu ? "show active" : "")"
+                         id="tab-pane-dich-vu"
+                         role="tabpanel"
+                         aria-labelledby="tab-btn-dich-vu">
+                        @if (ViewData["DichVuError"] is string dichVuErr && !string.IsNullOrWhiteSpace(dichVuErr))
+                        {
+                            <div class="alert alert-danger" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>@dichVuErr
+                            </div>
+                        }
+                        else if (isTabDichVu && !ViewData.ModelState.IsValid)
+                        {
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                        }
+
+                        @if (!Model.IsReadOnly)
+                        {
+                            <div class="p-3 rounded bg-light border mb-4">
+                                <h3 class="h6 fw-bold text-primary mb-3">
+                                    <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Chỉ định dịch vụ cận lâm sàng / thủ thuật
+                                </h3>
+                                <form method="post"
+                                      asp-area="BacSi"
+                                      asp-controller="PhieuKham"
+                                      asp-action="ThemDichVu"
+                                      asp-route-id="@Model.Id"
+                                      novalidate>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-md-7">
+                                            <label asp-for="ThemDichVu.DichVuId" class="form-label small fw-medium"></label>
+                                            <span class="text-danger">*</span>
+                                            <select asp-for="ThemDichVu.DichVuId" class="form-select">
+                                                <option value="">-- Chọn dịch vụ --</option>
+                                                @foreach (var dv in Model.DichVuOptions)
+                                                {
+                                                    <option value="@dv.Id">
+                                                        [@dv.MaDichVu] @dv.TenDichVu (@EnumDisplayHelper.TenLoaiDichVu(dv.LoaiDichVu)) — @dv.DonGia.ToString("N0") đ
+                                                    </option>
+                                                }
+                                            </select>
+                                            <span asp-validation-for="ThemDichVu.DichVuId" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-4 col-md-2">
+                                            <label asp-for="ThemDichVu.SoLuong" class="form-label small fw-medium"></label>
+                                            <span class="text-danger">*</span>
+                                            <input asp-for="ThemDichVu.SoLuong" type="number" min="1" max="100" step="1" class="form-control" />
+                                            <span asp-validation-for="ThemDichVu.SoLuong" class="text-danger small"></span>
+                                        </div>
+                                        <div class="col-8 col-md-3">
+                                            <label asp-for="ThemDichVu.GhiChu" class="form-label small fw-medium"></label>
+                                            <input asp-for="ThemDichVu.GhiChu" class="form-control" placeholder="Yêu cầu cụ thể..." />
+                                            <span asp-validation-for="ThemDichVu.GhiChu" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 text-end">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                            <span>Thêm chỉ định</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        }
+
+                        <h3 class="h6 fw-bold mb-3">Danh sách dịch vụ đã chỉ định</h3>
+                        @if (Model.ChiDinhDichVus.Count == 0)
+                        {
+                            <div class="text-center py-4 border rounded bg-light text-muted">
+                                <i class="bi bi-clipboard2-data fs-3 d-block opacity-50 mb-1" aria-hidden="true"></i>
+                                Chưa có chỉ định dịch vụ nào.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Dịch vụ</th>
+                                            <th class="text-center">SL</th>
+                                            <th class="text-end">Thành tiền</th>
+                                            <th>Trạng thái &amp; Kết quả</th>
+                                            @if (!Model.IsReadOnly)
+                                            {
+                                                <th class="text-end">Thao tác</th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var cd in Model.ChiDinhDichVus)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold text-dark">@cd.TenDichVu</div>
+                                                    <div class="small text-muted">
+                                                        @cd.MaDichVu • @EnumDisplayHelper.TenLoaiDichVu(cd.LoaiDichVu) • @cd.DonGia.ToString("N0") đ
+                                                    </div>
+                                                    @if (!string.IsNullOrWhiteSpace(cd.GhiChu))
+                                                    {
+                                                        <div class="small text-muted fst-italic">Ghi chú: @cd.GhiChu</div>
+                                                    }
+                                                </td>
+                                                <td class="text-center fw-semibold">@cd.SoLuong</td>
+                                                <td class="text-end fw-semibold text-nowrap">@cd.ThanhTien.ToString("N0") đ</td>
+                                                <td style="min-width: 210px;">
+                                                    @if (cd.TrangThai == TrangThaiChiDinh.DaCoKetQua)
+                                                    {
+                                                        <span class="badge rounded-pill pk-status-badge pk-status-hoan-thanh mb-1">
+                                                            @EnumDisplayHelper.TenTrangThaiChiDinh(cd.TrangThai)
+                                                        </span>
+                                                        <div class="small text-dark" style="white-space: pre-line;">@cd.KetQua</div>
+                                                        @if (!string.IsNullOrWhiteSpace(cd.FileKetQua))
+                                                        {
+                                                            <div class="small mt-1">
+                                                                @if (IsClickableUrl(cd.FileKetQua))
+                                                                {
+                                                                    <a href="@cd.FileKetQua" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
+                                                                        <i class="bi bi-paperclip me-1" aria-hidden="true"></i>@cd.FileKetQua
+                                                                    </a>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="text-muted">
+                                                                        <i class="bi bi-paperclip me-1" aria-hidden="true"></i>@cd.FileKetQua
+                                                                    </span>
+                                                                }
+                                                            </div>
+                                                        }
+                                                        @if (cd.NgayCoKetQua.HasValue)
+                                                        {
+                                                            <div class="small text-muted">@cd.NgayCoKetQua.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge rounded-pill pk-status-badge pk-status-cho-xac-nhan">
+                                                            @EnumDisplayHelper.TenTrangThaiChiDinh(cd.TrangThai)
+                                                        </span>
+                                                    }
+                                                </td>
+                                                @if (!Model.IsReadOnly)
+                                                {
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button"
+                                                                class="btn btn-outline-primary btn-sm pk-ketqua-dichvu-btn"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#pkKetQuaDichVuModal"
+                                                                data-id="@cd.Id"
+                                                                data-name="@cd.TenDichVu"
+                                                                data-ketqua="@(cd.KetQua ?? "")"
+                                                                data-fileketqua="@(cd.FileKetQua ?? "")">
+                                                            <i class="bi bi-file-earmark-medical" aria-hidden="true"></i>
+                                                            <span>@(cd.TrangThai == TrangThaiChiDinh.DaCoKetQua ? "Sửa KQ" : "Nhập KQ")</span>
+                                                        </button>
+                                                        <form method="post"
+                                                              asp-area="BacSi"
+                                                              asp-controller="PhieuKham"
+                                                              asp-action="XoaDichVu"
+                                                              asp-route-id="@Model.Id"
+                                                              class="d-inline">
+                                                            <input type="hidden" name="chiDinhId" value="@cd.Id" />
+                                                            <button type="submit"
+                                                                    class="btn btn-outline-danger btn-sm"
+                                                                    data-confirm="Xóa chỉ định dịch vụ &quot;@cd.TenDichVu&quot;?"
+                                                                    data-confirm-title="Xác nhận xóa dịch vụ"
+                                                                    data-confirm-btn="Xóa"
+                                                                    data-confirm-variant="danger">
+                                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-light">
+                                            <td colspan="2" class="text-end fw-bold">Tổng tiền dịch vụ:</td>
+                                            <td class="text-end fw-bold text-primary text-nowrap">
+                                                @Model.ChiDinhDichVus.Sum(x => x.ThanhTien).ToString("N0") đ
+                                            </td>
+                                            <td colspan="@(Model.IsReadOnly ? 1 : 2)"></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Tóm tắt hồ sơ bệnh nhân & Các lần khám trước -->
+    <div class="col-12 col-xl-4">
+        <section class="card mb-4">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-person-vcard text-primary" aria-hidden="true"></i>
+                    <span>Tóm tắt hồ sơ bệnh nhân</span>
+                </h3>
+            </div>
+            <div class="card-body p-3">
+                <div class="mb-3 pb-3 border-bottom">
+                    <div class="fw-bold fs-6 text-dark">@hs.FullName</div>
+                    <div class="small text-muted">
+                        Mã BN: <strong class="text-dark">@hs.PatientCode</strong> •
+                        Mã HS: <strong class="text-dark">@hs.MaHoSo</strong>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        @EnumDisplayHelper.TenGioiTinh(hs.Gender)
+                        @if (hs.DateOfBirth.HasValue)
+                        {
+                            <span>• @hs.DateOfBirth.Value.ToString("dd/MM/yyyy")</span>
+                            @if (tuoi.HasValue)
+                            {
+                                <span>(@tuoi tuổi)</span>
+                            }
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(hs.Phone))
+                    {
+                        <div class="small text-muted">SĐT: <strong class="text-dark">@hs.Phone</strong></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(hs.IdentityNumber))
+                    {
+                        <div class="small text-muted">CCCD/CMND: <strong class="text-dark">@hs.IdentityNumber</strong></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(hs.Address))
+                    {
+                        <div class="small text-muted">Địa chỉ: @hs.Address</div>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.LyDoKham))
+                {
+                    <div class="p-2 rounded bg-light border mb-3 small">
+                        <div class="text-muted fw-medium">Lý do khám lịch hẹn:</div>
+                        <div class="text-dark" style="white-space: pre-line;">@Model.LyDoKham</div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(hs.DiUng))
+                {
+                    <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">
+                        <div class="fw-bold"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Dị ứng</div>
+                        <div style="white-space: pre-line;">@hs.DiUng</div>
+                    </div>
+                }
+
+                <dl class="row small mb-0 g-2">
+                    <dt class="col-5 text-muted fw-normal">Nhóm máu:</dt>
+                    <dd class="col-7 fw-semibold text-dark mb-0">@(string.IsNullOrWhiteSpace(hs.NhomMau) ? "Chưa cập nhật" : hs.NhomMau)</dd>
+
+                    <dt class="col-5 text-muted fw-normal">Dị ứng:</dt>
+                    <dd class="col-7 text-dark mb-0">@(string.IsNullOrWhiteSpace(hs.DiUng) ? "Không ghi nhận" : hs.DiUng)</dd>
+
+                    <dt class="col-5 text-muted fw-normal">Tiền sử bệnh:</dt>
+                    <dd class="col-7 text-dark mb-0" style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(hs.TienSuBenh) ? "Không ghi nhận" : hs.TienSuBenh)</dd>
+
+                    <dt class="col-5 text-muted fw-normal">Bệnh mãn tính:</dt>
+                    <dd class="col-7 text-dark mb-0" style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(hs.BenhManTinh) ? "Không ghi nhận" : hs.BenhManTinh)</dd>
+
+                    <dt class="col-5 text-muted fw-normal">Tiền sử gia đình:</dt>
+                    <dd class="col-7 text-dark mb-0" style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(hs.TienSuGiaDinh) ? "Không ghi nhận" : hs.TienSuGiaDinh)</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(hs.NguoiLienHe) || !string.IsNullOrWhiteSpace(hs.SdtNguoiLienHe))
+                    {
+                        <dt class="col-5 text-muted fw-normal">Người liên hệ:</dt>
+                        <dd class="col-7 text-dark mb-0">
+                            @(hs.NguoiLienHe ?? "—")
+                            @if (!string.IsNullOrWhiteSpace(hs.SdtNguoiLienHe))
+                            {
+                                <span>(@hs.SdtNguoiLienHe)</span>
+                            }
+                        </dd>
+                    }
+                </dl>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h3 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-clock-history text-primary" aria-hidden="true"></i>
+                    <span>Các lần khám trước</span>
+                </h3>
+                <span class="badge rounded-pill text-bg-secondary">@Model.LichSuKhamTruoc.Count</span>
+            </div>
+            <div class="card-body p-3">
+                @if (Model.LichSuKhamTruoc.Count == 0)
+                {
+                    <p class="small text-muted mb-0 text-center py-3">
+                        Bệnh nhân chưa có lịch sử khám trước đây.
+                    </p>
+                }
+                else
+                {
+                    <div class="accordion accordion-flush" id="pkLichSuAccordion">
+                        @for (var i = 0; i < Model.LichSuKhamTruoc.Count; i++)
+                        {
+                            var ls = Model.LichSuKhamTruoc[i];
+                            var headingId = $"pkHistoryHeading_{i}";
+                            var collapseId = $"pkHistoryCollapse_{i}";
+                            <div class="accordion-item border rounded mb-2">
+                                <h4 class="accordion-header" id="@headingId">
+                                    <button class="accordion-button @(i > 0 ? "collapsed" : "") py-2 px-3 small"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#@collapseId"
+                                            aria-expanded="@(i == 0 ? "true" : "false")"
+                                            aria-controls="@collapseId">
+                                        <div class="w-100 pe-2">
+                                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                                <span class="fw-bold text-primary">@ls.NgayKham.ToString("dd/MM/yyyy")</span>
+                                                <span class="text-muted">@ls.MaPhieuKham</span>
+                                            </div>
+                                            <div class="text-dark fw-medium text-truncate">
+                                                @(string.IsNullOrWhiteSpace(ls.ChanDoan) ? "Chưa có chẩn đoán" : ls.ChanDoan)
+                                            </div>
+                                        </div>
+                                    </button>
+                                </h4>
+                                <div id="@collapseId"
+                                     class="accordion-collapse collapse @(i == 0 ? "show" : "")"
+                                     aria-labelledby="@headingId"
+                                     data-bs-parent="#pkLichSuAccordion">
+                                    <div class="accordion-body p-3 small">
+                                        <div class="text-muted mb-2">
+                                            BS. <strong class="text-dark">@ls.DoctorName</strong> (@ls.SpecialtyName) •
+                                            @EnumDisplayHelper.TenTrangThaiPhieuKham(ls.TrangThai)
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(ls.TrieuChung))
+                                        {
+                                            <div class="mb-1"><strong>Triệu chứng:</strong> @ls.TrieuChung</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(ls.ChanDoan))
+                                        {
+                                            <div class="mb-1"><strong>Chẩn đoán:</strong> @ls.ChanDoan</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(ls.KetLuan))
+                                        {
+                                            <div class="mb-1"><strong>Kết luận:</strong> @ls.KetLuan</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(ls.LoiDanBacSi))
+                                        {
+                                            <div class="mb-1"><strong>Lời dặn:</strong> @ls.LoiDanBacSi</div>
+                                        }
+                                        @if (ls.NgayTaiKham.HasValue)
+                                        {
+                                            <div class="mb-1"><strong>Tái khám:</strong> @ls.NgayTaiKham.Value.ToString("dd/MM/yyyy")</div>
+                                        }
+                                        @if (ls.DonThuocTomTat.Count > 0)
+                                        {
+                                            <div class="mt-2">
+                                                <strong>Đơn thuốc:</strong>
+                                                <ul class="mb-0 ps-3">
+                                                    @foreach (var t in ls.DonThuocTomTat)
+                                                    {
+                                                        <li>@t</li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        }
+                                        @if (ls.DichVuTomTat.Count > 0)
+                                        {
+                                            <div class="mt-2">
+                                                <strong>Dịch vụ:</strong>
+                                                <ul class="mb-0 ps-3">
+                                                    @foreach (var dv in ls.DichVuTomTat)
+                                                    {
+                                                        <li>@dv</li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@if (!Model.IsReadOnly)
+{
+    <!-- Modal cập nhật dòng thuốc -->
+    <div class="modal fade" id="pkEditThuocModal" tabindex="-1" aria-labelledby="pkEditThuocModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post"
+                      asp-area="BacSi"
+                      asp-controller="PhieuKham"
+                      asp-action="CapNhatDongThuoc"
+                      asp-route-id="@Model.Id">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-semibold" id="pkEditThuocModalTitle">Cập nhật thuốc trong đơn</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="ChiTietDonThuocId" id="pkEditThuocId" />
+                        <div class="mb-3">
+                            <div class="fw-bold text-dark" id="pkEditThuocName"></div>
+                            <div class="small text-muted" id="pkEditThuocStockInfo"></div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="pkEditThuocSoLuong" class="form-label small fw-medium">Số lượng <span class="text-danger">*</span></label>
+                                <input type="number" name="SoLuong" id="pkEditThuocSoLuong" class="form-control" min="1" step="1" required />
+                            </div>
+                            <div class="col-6">
+                                <label for="pkEditThuocSoNgayDung" class="form-label small fw-medium">Số ngày dùng</label>
+                                <input type="number" name="SoNgayDung" id="pkEditThuocSoNgayDung" class="form-control" min="1" max="365" step="1" />
+                            </div>
+                            <div class="col-12">
+                                <label for="pkEditThuocLieuDung" class="form-label small fw-medium">Liều dùng</label>
+                                <input type="text" name="LieuDung" id="pkEditThuocLieuDung" class="form-control" maxlength="100" />
+                            </div>
+                            <div class="col-12">
+                                <label for="pkEditThuocCachDung" class="form-label small fw-medium">Cách dùng</label>
+                                <input type="text" name="CachDung" id="pkEditThuocCachDung" class="form-control" maxlength="200" />
+                            </div>
+                            <div class="col-12">
+                                <label for="pkEditThuocGhiChu" class="form-label small fw-medium">Ghi chú</label>
+                                <input type="text" name="GhiChu" id="pkEditThuocGhiChu" class="form-control" maxlength="300" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary">Lưu cập nhật</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal nhập kết quả dịch vụ -->
+    <div class="modal fade" id="pkKetQuaDichVuModal" tabindex="-1" aria-labelledby="pkKetQuaDichVuModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post"
+                      asp-area="BacSi"
+                      asp-controller="PhieuKham"
+                      asp-action="CapNhatKetQuaDichVu"
+                      asp-route-id="@Model.Id">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-semibold" id="pkKetQuaDichVuModalTitle">Nhập kết quả dịch vụ</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="ChiDinhDichVuId" id="pkKqDichVuId" />
+                        <div class="mb-3">
+                            <div class="small text-muted">Dịch vụ</div>
+                            <div class="fw-bold text-dark" id="pkKqDichVuName"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="pkKqNoiDung" class="form-label small fw-medium">Kết quả <span class="text-danger">*</span></label>
+                            <textarea name="KetQua" id="pkKqNoiDung" class="form-control" rows="4" maxlength="2000" required
+                                      placeholder="Nhập kết quả xét nghiệm / chẩn đoán hình ảnh..."></textarea>
+                        </div>
+                        <div class="mb-0">
+                            <label for="pkKqFile" class="form-label small fw-medium">Đường dẫn tệp kết quả (tùy chọn)</label>
+                            <input type="text" name="FileKetQua" id="pkKqFile" class="form-control" maxlength="300"
+                                   placeholder="VD: /uploads/ket-qua/xn-001.pdf" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary">Lưu kết quả</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/bacsi-phieukham.js" asp-append-version="true"></script>
+}

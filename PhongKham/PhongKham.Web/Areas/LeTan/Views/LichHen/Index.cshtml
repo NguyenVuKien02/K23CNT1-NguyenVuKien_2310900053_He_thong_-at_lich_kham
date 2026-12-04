@@ -1,13 +1,301 @@
+@model LichHenLeTanIndexViewModel
 @{
     ViewData["Title"] = "Quản lý lịch hẹn";
+    var ds = Model.DanhSach;
+    var trangThaiFilters = new[]
+    {
+        TrangThaiLichHen.ChoXacNhan,
+        TrangThaiLichHen.DaXacNhan,
+        TrangThaiLichHen.DaCheckIn,
+        TrangThaiLichHen.DangKham,
+        TrangThaiLichHen.HoanThanh,
+        TrangThaiLichHen.DaHuy,
+        TrangThaiLichHen.VangMat
+    };
+
+    var ngayIso = Model.NgayHen?.ToString("yyyy-MM-dd");
+    var todayIso = Model.NgayHomNay.ToString("yyyy-MM-dd");
 }
 
-<div class="card">
-    <div class="card-body p-4">
-        <h2 class="h5 fw-bold mb-2">Chào mừng đến Khu vực Lễ tân</h2>
-        <p class="text-muted mb-0">
-            Bạn đang đăng nhập với tài khoản <strong>@User.Identity?.Name</strong> (Lễ tân).
-            Chức năng quản lý lịch hẹn sẽ được hoàn thiện ở bước tiếp theo.
-        </p>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Quản lý lịch hẹn</h2>
+        <p class="text-muted small mb-0">Xác nhận, từ chối, check-in và theo dõi toàn bộ lịch hẹn khám bệnh.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="LeTan" asp-controller="TiepDon" asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-person-check" aria-hidden="true"></i>
+            <span>Tiếp đón hôm nay</span>
+        </a>
+        <a asp-area="LeTan" asp-controller="LichHen" asp-action="TaoTrucTiep" class="btn btn-primary">
+            <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+            <span>Tạo lịch trực tiếp</span>
+        </a>
     </div>
 </div>
+
+<!-- Bộ lọc tìm kiếm -->
+<div class="card mb-3">
+    <div class="card-body p-3">
+        <form method="get" asp-area="LeTan" asp-controller="LichHen" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="filterNgayHen" class="form-label small fw-medium mb-1">Ngày hẹn</label>
+                <input type="date" id="filterNgayHen" name="ngayHen" value="@ngayIso" class="form-control" />
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label for="filterDoctorId" class="form-label small fw-medium mb-1">Bác sĩ</label>
+                <select id="filterDoctorId" name="doctorId" class="form-select">
+                    <option value="">Tất cả bác sĩ</option>
+                    @foreach (var opt in Model.BacSiOptions)
+                    {
+                        <option value="@opt.Value" selected="@opt.Selected">@opt.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="filterTrangThai" class="form-label small fw-medium mb-1">Trạng thái</label>
+                <select id="filterTrangThai" name="trangThai" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    @foreach (var st in trangThaiFilters)
+                    {
+                        <option value="@((int)st)" selected="@(Model.TrangThai == st)">
+                            @EnumDisplayHelper.TenTrangThaiLichHen(st)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label for="filterTuKhoa" class="form-label small fw-medium mb-1">Tìm kiếm</label>
+                <input type="search" id="filterTuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control"
+                       placeholder="Mã lịch, tên BN, SĐT, mã BN, CCCD..." />
+            </div>
+            <div class="col-12 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Lọc</span>
+                </button>
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index" class="btn btn-secondary" title="Đặt lại bộ lọc">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                    </a>
+                }
+            </div>
+        </form>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 pt-2 border-top small">
+            <span class="text-muted">Chọn nhanh:</span>
+            <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index"
+               asp-route-ngayHen="@todayIso"
+               asp-route-doctorId="@Model.DoctorId"
+               asp-route-trangThai="@(Model.TrangThai.HasValue ? (int?)Model.TrangThai.Value : null)"
+               asp-route-tuKhoa="@Model.TuKhoa"
+               class="btn btn-sm @(Model.NgayHen == Model.NgayHomNay ? "btn-primary" : "btn-outline-primary")">
+                Hôm nay (@Model.NgayHomNay.ToString("dd/MM"))
+            </a>
+            <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index"
+               asp-route-doctorId="@Model.DoctorId"
+               asp-route-trangThai="@((int)TrangThaiLichHen.ChoXacNhan)"
+               asp-route-tuKhoa="@Model.TuKhoa"
+               class="btn btn-sm @(Model.TrangThai == TrangThaiLichHen.ChoXacNhan && !Model.NgayHen.HasValue ? "btn-warning" : "btn-outline-secondary")">
+                Chờ xác nhận
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Pills đếm nhanh theo trạng thái -->
+<div class="mb-3">
+    <div class="pk-filter-scroll" role="navigation" aria-label="Lọc lịch hẹn theo trạng thái">
+        <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index"
+           asp-route-ngayHen="@ngayIso"
+           asp-route-doctorId="@Model.DoctorId"
+           asp-route-tuKhoa="@Model.TuKhoa"
+           class="pk-filter-pill @(!Model.TrangThai.HasValue ? "is-active" : "")">
+            <span>Tất cả</span>
+            <span class="badge rounded-pill @(!Model.TrangThai.HasValue ? "bg-white text-primary" : "bg-light text-dark")">@Model.TongTatCa</span>
+        </a>
+        @foreach (var status in trangThaiFilters)
+        {
+            var count = Model.DemTheoTrangThai.TryGetValue(status, out var val) ? val : 0;
+            var active = Model.TrangThai == status;
+            <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index"
+               asp-route-ngayHen="@ngayIso"
+               asp-route-doctorId="@Model.DoctorId"
+               asp-route-trangThai="@((int)status)"
+               asp-route-tuKhoa="@Model.TuKhoa"
+               class="pk-filter-pill @(active ? "is-active" : "")">
+                <span>@EnumDisplayHelper.TenTrangThaiLichHen(status)</span>
+                <span class="badge rounded-pill @(active ? "bg-white text-primary" : "bg-light text-dark")">@count</span>
+            </a>
+        }
+    </div>
+</div>
+
+@if (ds.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-calendar2-x fs-1 text-muted opacity-50 d-block mb-2" aria-hidden="true"></i>
+            <p class="text-muted mb-3">Không có lịch hẹn nào phù hợp với điều kiện lọc.</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="LeTan" asp-controller="LichHen" asp-action="Index" class="btn btn-secondary">
+                        Xem tất cả lịch hẹn
+                    </a>
+                }
+                <a asp-area="LeTan" asp-controller="LichHen" asp-action="TaoTrucTiep" class="btn btn-primary">
+                    <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                    <span>Tạo lịch trực tiếp</span>
+                </a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Mobile Cards (< 768px) -->
+    <div class="d-flex flex-column gap-3 d-md-none">
+        @foreach (var item in ds.Items)
+        {
+            <article class="card">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <span class="fw-bold text-primary">@item.MaLichHen</span>
+                            @if (item.SoThuTu.HasValue)
+                            {
+                                <span class="badge rounded-pill pk-badge-teal ms-1">STT #@item.SoThuTu</span>
+                            }
+                            <div class="small text-muted">@EnumDisplayHelper.TenHinhThucDat(item.HinhThucDat)</div>
+                        </div>
+                        <trang-thai-lich-hen trang-thai="@item.TrangThai"></trang-thai-lich-hen>
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="fw-bold text-dark">@item.PatientName <span class="text-muted fw-normal">(@item.PatientCode)</span></div>
+                        <div class="small text-muted">
+                            @(string.IsNullOrWhiteSpace(item.PatientPhone) ? "Chưa có SĐT" : $"SĐT: {item.PatientPhone}")
+                        </div>
+                    </div>
+
+                    <div class="p-2 rounded bg-light border small mb-3">
+                        <div class="fw-semibold text-dark">@item.DoctorDisplayName <span class="text-muted fw-normal">(@item.SpecialtyName)</span></div>
+                        <div class="text-muted mt-1">
+                            <i class="bi bi-calendar-event text-primary me-1" aria-hidden="true"></i>@item.NgayHen.ToString("dd/MM/yyyy")
+                            • <strong>@item.GioBatDau.ToString("HH:mm") - @item.GioKetThuc.ToString("HH:mm")</strong> (@item.TenCa)
+                        </div>
+                    </div>
+
+                    <partial name="_LichHenActionsPartial" model="@(new LichHenActionsViewModel
+                    {
+                        Item = item,
+                        ReturnTo = "LichHen",
+                        FilterNgayHen = Model.NgayHen,
+                        FilterDoctorId = Model.DoctorId,
+                        FilterTrangThai = Model.TrangThai,
+                        FilterTuKhoa = Model.TuKhoa,
+                        FilterPage = ds.PageIndex,
+                        FullWidthMobile = true
+                    })" />
+                </div>
+            </article>
+        }
+    </div>
+
+    <!-- Desktop Table (>= 768px) -->
+    <div class="card d-none d-md-block">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Danh sách lịch hẹn</span>
+            <span class="small text-muted">Tổng: <strong class="text-dark">@ds.TotalCount</strong> lịch hẹn</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 pk-price-table">
+                <thead>
+                    <tr>
+                        <th>Mã lịch</th>
+                        <th>Bệnh nhân</th>
+                        <th>Bác sĩ &amp; Chuyên khoa</th>
+                        <th>Ngày &amp; Giờ khám</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ds.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-primary">@item.MaLichHen</div>
+                                <div class="small text-muted">@EnumDisplayHelper.TenHinhThucDat(item.HinhThucDat)</div>
+                                @if (item.SoThuTu.HasValue)
+                                {
+                                    <span class="badge rounded-pill pk-badge-teal mt-1">STT #@item.SoThuTu</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.PatientName</div>
+                                <div class="small text-muted">
+                                    @item.PatientCode
+                                    @if (!string.IsNullOrWhiteSpace(item.PatientPhone))
+                                    {
+                                        <span> • @item.PatientPhone</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.DoctorDisplayName</div>
+                                <div class="small text-muted">@item.SpecialtyName</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.NgayHen.ToString("dd/MM/yyyy")</div>
+                                <div class="small text-muted">@item.TenCa: @item.GioBatDau.ToString("HH:mm") - @item.GioKetThuc.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <trang-thai-lich-hen trang-thai="@item.TrangThai"></trang-thai-lich-hen>
+                            </td>
+                            <td class="text-end">
+                                <partial name="_LichHenActionsPartial" model="@(new LichHenActionsViewModel
+                                {
+                                    Item = item,
+                                    ReturnTo = "LichHen",
+                                    FilterNgayHen = Model.NgayHen,
+                                    FilterDoctorId = Model.DoctorId,
+                                    FilterTrangThai = Model.TrangThai,
+                                    FilterTuKhoa = Model.TuKhoa,
+                                    FilterPage = ds.PageIndex,
+                                    FullWidthMobile = false
+                                })" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <partial name="_LeTanPaginationPartial" model="@(new LeTanPaginationViewModel
+    {
+        PageIndex = ds.PageIndex,
+        TotalPages = ds.TotalPages,
+        TotalCount = ds.TotalCount,
+        StartItem = ds.StartItem,
+        EndItem = ds.EndItem,
+        ItemLabel = "lịch hẹn",
+        Controller = "LichHen",
+        RouteValues = new Dictionary<string, string?>
+        {
+            ["ngayHen"] = ngayIso,
+            ["doctorId"] = Model.DoctorId?.ToString(),
+            ["trangThai"] = Model.TrangThai.HasValue ? ((int)Model.TrangThai.Value).ToString() : null,
+            ["tuKhoa"] = Model.TuKhoa
+        }
+    })" />
+}
+
+<partial name="_TuChoiModalPartial" />
+
+@section Scripts {
+    <script src="~/js/letan.js" asp-append-version="true"></script>
+}
