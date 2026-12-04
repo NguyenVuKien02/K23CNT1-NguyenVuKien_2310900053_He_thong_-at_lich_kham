@@ -1,0 +1,241 @@
+@model LichLamViecTaoHangLoatViewModel
+@{
+    ViewData["Title"] = "Tạo lịch làm việc hàng loạt theo tuần";
+    var todayStr = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    var ngayStr = Model.NgayTrongTuan.ToString("yyyy-MM-dd");
+    var allWeekPast = Model.NgayTrongTuanLuaChon.All(d => d.IsPast);
+}
+
+<div class="mb-3">
+    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Index"
+       asp-route-ngay="@ngayStr"
+       asp-route-doctorId="@(Model.DoctorId > 0 ? Model.DoctorId : null)"
+       class="btn btn-secondary btn-sm">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Quay lại lịch tuần</span>
+    </a>
+</div>
+
+<div class="card mb-4" style="max-width: 860px;">
+    <div class="card-body p-3">
+        <form method="get" asp-area="Admin" asp-controller="LichLamViec" asp-action="TaoHangLoat" class="row g-2 align-items-end">
+            <input type="hidden" name="doctorId" id="weekFilterDoctorId" value="@(Model.DoctorId > 0 ? Model.DoctorId : "")" />
+            <div class="col-12 col-md-auto">
+                <label class="form-label small fw-medium mb-1">Chọn tuần áp dụng</label>
+                <div class="btn-group w-100" role="group" aria-label="Chọn tuần">
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="TaoHangLoat"
+                       asp-route-ngay="@Model.NgayTuanTruoc.ToString("yyyy-MM-dd")"
+                       asp-route-doctorId="@(Model.DoctorId > 0 ? Model.DoctorId : null)"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        <span>Tuần trước</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="TaoHangLoat"
+                       asp-route-ngay="@todayStr"
+                       asp-route-doctorId="@(Model.DoctorId > 0 ? Model.DoctorId : null)"
+                       class="btn btn-outline-primary">
+                        Tuần này
+                    </a>
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="TaoHangLoat"
+                       asp-route-ngay="@Model.NgayTuanSau.ToString("yyyy-MM-dd")"
+                       asp-route-doctorId="@(Model.DoctorId > 0 ? Model.DoctorId : null)"
+                       class="btn btn-outline-secondary">
+                        <span>Tuần sau</span>
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-4">
+                <label for="bulkWeekDate" class="form-label small fw-medium mb-1">Hoặc chọn ngày thuộc tuần</label>
+                <input id="bulkWeekDate" type="date" name="ngay" value="@ngayStr" class="form-control" />
+            </div>
+            <div class="col-12 col-sm-6 col-md-auto">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                    <span>Áp dụng tuần</span>
+                </button>
+            </div>
+        </form>
+        <div class="small text-muted mt-2">
+            Tuần đang chọn: <strong class="text-dark">@Model.TuNgay.ToString("dd/MM/yyyy") – @Model.DenNgay.ToString("dd/MM/yyyy")</strong>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="max-width: 860px;">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h5 fw-bold mb-0">Tạo lịch làm việc hàng loạt cho tuần</h2>
+        <span class="badge rounded-pill pk-badge-soft">@Model.TuNgay.ToString("dd/MM") – @Model.DenNgay.ToString("dd/MM/yyyy")</span>
+    </div>
+    <div class="card-body p-4">
+        @if (allWeekPast)
+        {
+            <div class="alert alert-warning" role="alert">
+                <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+                Tuần đã chọn nằm hoàn toàn trong quá khứ. Vui lòng chọn tuần hiện tại hoặc tuần tiếp theo.
+            </div>
+        }
+
+        <form method="post" asp-area="Admin" asp-controller="LichLamViec" asp-action="TaoHangLoat" novalidate>
+            <input type="hidden" asp-for="NgayTrongTuan" value="@ngayStr" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-8">
+                    <label asp-for="DoctorId" class="form-label fw-medium"></label>
+                    <span class="text-danger">*</span>
+                    <select asp-for="DoctorId" asp-items="Model.BacSiOptions" class="form-select" id="bulkDoctorSelect">
+                        <option value="">-- Chọn bác sĩ --</option>
+                    </select>
+                    <span asp-validation-for="DoctorId" class="text-danger small"></span>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label asp-for="SoBenhNhanToiDa" class="form-label fw-medium"></label>
+                    <span class="text-danger">*</span>
+                    <input asp-for="SoBenhNhanToiDa" type="number" min="1" max="100" class="form-control" />
+                    <span asp-validation-for="SoBenhNhanToiDa" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-medium mb-0">
+                        Chọn các ngày trong tuần <span class="text-danger">*</span>
+                    </label>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnChonT2T6">Thứ 2 – Thứ 6</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnChonT2T7">Thứ 2 – Thứ 7</button>
+                    </div>
+                </div>
+                <div class="row g-2">
+                    @foreach (var day in Model.NgayTrongTuanLuaChon)
+                    {
+                        var isChecked = !day.IsPast && Model.ThuTrongTuan.Contains(day.Thu);
+                        var inputId = $"thu_{(int)day.Thu}";
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <div class="border rounded p-2 h-100 @(day.IsPast ? "bg-light text-muted opacity-75" : (day.IsToday ? "border-primary bg-white" : "bg-white"))">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input js-day-checkbox"
+                                           type="checkbox"
+                                           name="ThuTrongTuan"
+                                           value="@((int)day.Thu)"
+                                           data-day="@((int)day.Thu)"
+                                           id="@inputId"
+                                           checked="@isChecked"
+                                           disabled="@day.IsPast" />
+                                    <label class="form-check-label d-block" for="@inputId">
+                                        <span class="fw-semibold d-block">@day.TenThu</span>
+                                        <span class="small text-muted">@day.Ngay.ToString("dd/MM/yyyy")</span>
+                                        @if (day.IsPast)
+                                        {
+                                            <span class="d-block small text-danger">Đã qua</span>
+                                        }
+                                        else if (day.IsToday)
+                                        {
+                                            <span class="d-block small text-primary">Hôm nay</span>
+                                        }
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-medium">
+                    Chọn các ca làm việc áp dụng <span class="text-danger">*</span>
+                </label>
+                @if (Model.CaLamViecItems.Count == 0)
+                {
+                    <div class="alert alert-info mb-0">
+                        Chưa có ca làm việc nào trong hệ thống. Vui lòng tạo ca làm việc trước.
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-2">
+                        @foreach (var ca in Model.CaLamViecItems)
+                        {
+                            var isChecked = Model.CaLamViecIds.Contains(ca.Id);
+                            var caInputId = $"ca_{ca.Id}";
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded p-3 h-100 bg-white">
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               name="CaLamViecIds"
+                                               value="@ca.Id"
+                                               id="@caInputId"
+                                               checked="@isChecked" />
+                                        <label class="form-check-label d-block" for="@caInputId">
+                                            <span class="fw-semibold d-block">@ca.TenCa</span>
+                                            <span class="small text-primary d-block">
+                                                @ca.GioBatDau.ToString("HH:mm") – @ca.GioKetThuc.ToString("HH:mm")
+                                            </span>
+                                            <span class="small text-muted">@ca.ThoiLuongKhungGio phút / lượt</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="GhiChu" class="form-label fw-medium"></label>
+                <textarea asp-for="GhiChu" rows="2" class="form-control" placeholder="Ghi chú áp dụng cho các ca được tạo (không bắt buộc)..."></textarea>
+                <span asp-validation-for="GhiChu" class="text-danger small"></span>
+            </div>
+
+            <div class="alert alert-info small mb-4" role="note">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                Nếu một số ngày/ca trong tuần đã được xếp lịch trước đó cho bác sĩ này, hệ thống sẽ giữ nguyên lịch cũ và tạo các lịch còn thiếu. Nếu toàn bộ lựa chọn bị trùng, thao tác sẽ báo lỗi.
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary" disabled="@allWeekPast">
+                    <i class="bi bi-check2-all" aria-hidden="true"></i>
+                    <span>Tạo lịch hàng loạt</span>
+                </button>
+                <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Index"
+                   asp-route-ngay="@ngayStr"
+                   class="btn btn-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            'use strict';
+
+            var doctorSelect = document.getElementById('bulkDoctorSelect');
+            var hiddenDoctor = document.getElementById('weekFilterDoctorId');
+            if (doctorSelect && hiddenDoctor) {
+                doctorSelect.addEventListener('change', function () {
+                    hiddenDoctor.value = doctorSelect.value;
+                });
+            }
+
+            function selectDays(maxDayValue) {
+                document.querySelectorAll('.js-day-checkbox:not(:disabled)').forEach(function (cb) {
+                    var dayVal = parseInt(cb.dataset.day || '0', 10);
+                    cb.checked = dayVal >= 1 && dayVal <= maxDayValue;
+                });
+            }
+
+            var btnT2T6 = document.getElementById('btnChonT2T6');
+            var btnT2T7 = document.getElementById('btnChonT2T7');
+            if (btnT2T6) {
+                btnT2T6.addEventListener('click', function () { selectDays(5); });
+            }
+            if (btnT2T7) {
+                btnT2T7.addEventListener('click', function () { selectDays(6); });
+            }
+        })();
+    </script>
+}

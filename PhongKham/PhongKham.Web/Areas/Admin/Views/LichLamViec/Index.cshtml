@@ -1,0 +1,434 @@
+@model LichLamViecAdminIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý lịch làm việc";
+    var todayStr = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    var returnNgayStr = Model.NgayTrongTuan.ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Lịch làm việc theo tuần</h2>
+        <p class="text-muted small mb-0">
+            Tuần từ <strong>@Model.TuNgay.ToString("dd/MM/yyyy")</strong> đến <strong>@Model.DenNgay.ToString("dd/MM/yyyy")</strong>.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="Admin" asp-controller="LichLamViec" asp-action="TaoHangLoat"
+           asp-route-ngay="@returnNgayStr" asp-route-doctorId="@Model.DoctorId"
+           class="btn btn-outline-primary">
+            <i class="bi bi-calendar-week" aria-hidden="true"></i>
+            <span>Tạo hàng loạt theo tuần</span>
+        </a>
+        <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Create"
+           asp-route-ngay="@returnNgayStr" asp-route-doctorId="@Model.DoctorId"
+           class="btn btn-primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Thêm lịch làm việc</span>
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-area="Admin" asp-controller="LichLamViec" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-12 col-lg-auto">
+                <label class="form-label small fw-medium mb-1">Điều hướng tuần</label>
+                <div class="btn-group w-100" role="group" aria-label="Điều hướng tuần">
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Index"
+                       asp-route-ngay="@Model.NgayTuanTruoc.ToString("yyyy-MM-dd")"
+                       asp-route-doctorId="@Model.DoctorId"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        <span>Tuần trước</span>
+                    </a>
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Index"
+                       asp-route-ngay="@todayStr"
+                       asp-route-doctorId="@Model.DoctorId"
+                       class="btn btn-outline-primary">
+                        Tuần này
+                    </a>
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Index"
+                       asp-route-ngay="@Model.NgayTuanSau.ToString("yyyy-MM-dd")"
+                       asp-route-doctorId="@Model.DoctorId"
+                       class="btn btn-outline-secondary">
+                        <span>Tuần sau</span>
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label for="filterNgay" class="form-label small fw-medium mb-1">Chọn ngày trong tuần</label>
+                <input id="filterNgay" type="date" name="ngay" value="@Model.NgayTrongTuan.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-12 col-sm-6 col-lg">
+                <label for="filterDoctor" class="form-label small fw-medium mb-1">Lọc theo bác sĩ</label>
+                <select id="filterDoctor" name="doctorId" asp-items="Model.BacSiOptions" class="form-select">
+                    <option value="">Tất cả bác sĩ</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-auto d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 flex-lg-grow-0">
+                    <i class="bi bi-funnel" aria-hidden="true"></i>
+                    <span>Xem lịch</span>
+                </button>
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Index"
+                       asp-route-ngay="@returnNgayStr"
+                       class="btn btn-secondary">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span>Đặt lại</span>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body py-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="small text-muted">Tổng ca trong tuần</div>
+                    <div class="h4 fw-bold mb-0">@Model.TongSoCa</div>
+                </div>
+                <span class="badge rounded-pill pk-badge-soft fs-6 px-3 py-2">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body py-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="small text-muted">Ca đang hiệu lực</div>
+                    <div class="h4 fw-bold text-success mb-0">@Model.TongCaHieuLuc</div>
+                </div>
+                <span class="badge rounded-pill pk-badge-teal fs-6 px-3 py-2">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body py-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="small text-muted">Lượt hẹn đang hoạt động</div>
+                    <div class="h4 fw-bold text-primary mb-0">@Model.TongLichHenHoatDong</div>
+                </div>
+                <span class="badge rounded-pill pk-badge-purple fs-6 px-3 py-2">
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @foreach (var day in Model.NgayTrongTuanItems)
+    {
+        var activeCount = day.DanhSachCa.Count(x => x.ConHieuLuc);
+        <a href="#ngay-@day.Ngay.ToString("yyyyMMdd")"
+           class="pk-day-pill @(day.IsToday ? "is-today" : string.Empty)">
+            <span class="fw-semibold">@day.TenThu</span>
+            <span class="text-muted">@day.Ngay.ToString("dd/MM")</span>
+            @if (activeCount > 0)
+            {
+                <span class="badge rounded-pill pk-badge-soft">@activeCount ca</span>
+            }
+        </a>
+    }
+</div>
+
+<div class="d-flex flex-column gap-3">
+    @foreach (var day in Model.NgayTrongTuanItems)
+    {
+        <div id="ngay-@day.Ngay.ToString("yyyyMMdd")"
+             class="card @(day.IsToday ? "border-primary" : string.Empty)">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold text-dark">@day.TenThu, @day.Ngay.ToString("dd/MM/yyyy")</span>
+                    @if (day.IsToday)
+                    {
+                        <span class="badge rounded-pill text-bg-primary">Hôm nay</span>
+                    }
+                    <span class="badge rounded-pill pk-badge-soft">@day.DanhSachCa.Count ca</span>
+                </div>
+                @if (!day.IsPast)
+                {
+                    <a asp-area="Admin" asp-controller="LichLamViec" asp-action="Create"
+                       asp-route-ngay="@day.Ngay.ToString("yyyy-MM-dd")"
+                       asp-route-doctorId="@Model.DoctorId"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        <span>Thêm ca ngày này</span>
+                    </a>
+                }
+            </div>
+
+            @if (day.DanhSachCa.Count == 0)
+            {
+                <div class="card-body py-3 text-muted small">
+                    Chưa có lịch làm việc nào trong ngày này.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 pk-price-table">
+                        <thead>
+                            <tr>
+                                <th>Bác sĩ</th>
+                                <th style="width: 190px;">Ca &amp; khung giờ</th>
+                                <th class="text-center" style="width: 150px;">Lượt đặt / Tối đa</th>
+                                <th style="width: 140px;">Trạng thái</th>
+                                <th>Ghi chú</th>
+                                <th class="text-end" style="width: 150px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in day.DanhSachCa)
+                            {
+                                <tr class="@(item.ConHieuLuc ? string.Empty : "table-light text-muted")">
+                                    <td>
+                                        <div class="fw-semibold @(item.ConHieuLuc ? "text-dark" : "text-muted")">@item.DoctorName</div>
+                                        <div class="small text-muted">@item.SpecialtyName</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium">@item.TenCa</div>
+                                        <span class="badge rounded-pill pk-shift-pill mt-1">
+                                            @item.GioBatDau.ToString("HH:mm") – @item.GioKetThuc.ToString("HH:mm")
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="fw-semibold @(item.SoLichHenHoatDong >= item.SoBenhNhanToiDa ? "text-danger" : "text-dark")">
+                                            @item.SoLichHenHoatDong / @item.SoBenhNhanToiDa
+                                        </span>
+                                        @if (item.SoLichHenCanXuLy > 0)
+                                        {
+                                            <div class="small text-warning-emphasis">@item.SoLichHenCanXuLy chờ/sắp khám</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.ConHieuLuc)
+                                        {
+                                            <span class="badge rounded-pill text-bg-success">Còn hiệu lực</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge rounded-pill text-bg-secondary">Đã vô hiệu hóa</span>
+                                        }
+                                    </td>
+                                    <td class="small">
+                                        @(string.IsNullOrWhiteSpace(item.GhiChu) ? "—" : item.GhiChu)
+                                    </td>
+                                    <td class="text-end">
+                                        @if (item.ConHieuLuc)
+                                        {
+                                            <a asp-area="Admin" asp-controller="LichLamViec" asp-action="VoHieuHoa"
+                                               asp-route-id="@item.Id"
+                                               asp-route-ngay="@returnNgayStr"
+                                               asp-route-filterDoctorId="@Model.DoctorId"
+                                               class="btn btn-sm btn-outline-danger js-vo-hieu-hoa-btn"
+                                               data-schedule-id="@item.Id"
+                                               data-check-url="@Url.Action("KiemTraVoHieuHoa", "LichLamViec", new { area = "Admin", id = item.Id })">
+                                                <i class="bi bi-slash-circle" aria-hidden="true"></i>
+                                                <span>Vô hiệu hóa</span>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">Không khả dụng</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="pkVoHieuHoaModal" tabindex="-1" aria-labelledby="pkVoHieuHoaModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold" id="pkVoHieuHoaModalTitle">Xác nhận vô hiệu hóa lịch làm việc</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-3 rounded bg-light border mb-3" id="pkVoHieuHoaScheduleInfo"></div>
+
+                <div class="alert alert-warning d-none" id="pkVoHieuHoaWarningBox" role="alert">
+                    <div class="fw-semibold mb-1">
+                        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+                        Cảnh báo lịch hẹn bị ảnh hưởng
+                    </div>
+                    <p class="mb-0 small" id="pkVoHieuHoaWarningText"></p>
+                </div>
+
+                <div class="table-responsive d-none" id="pkVoHieuHoaTableWrap">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã lịch hẹn</th>
+                                <th>Bệnh nhân</th>
+                                <th>SĐT</th>
+                                <th>Giờ khám</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pkVoHieuHoaTableBody"></tbody>
+                    </table>
+                </div>
+
+                <p class="mb-0 text-muted d-none" id="pkVoHieuHoaNoAffected">
+                    Ca làm việc này hiện không có lịch hẹn nào ở trạng thái Chờ xác nhận, Đã xác nhận hoặc Đã check-in.
+                    Bạn có chắc chắn muốn vô hiệu hóa không?
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <form method="post" asp-area="Admin" asp-controller="LichLamViec" asp-action="VoHieuHoa" id="pkVoHieuHoaForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="pkVoHieuHoaIdInput" value="" />
+                    <input type="hidden" name="xacNhanKhiCoLichHen" value="true" />
+                    <input type="hidden" name="returnNgay" value="@returnNgayStr" />
+                    <input type="hidden" name="filterDoctorId" value="@Model.DoctorId" />
+                    <button type="submit" class="btn btn-danger" id="pkVoHieuHoaConfirmBtn">
+                        <i class="bi bi-slash-circle" aria-hidden="true"></i>
+                        <span>Xác nhận vô hiệu hóa</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            var modalEl = document.getElementById('pkVoHieuHoaModal');
+            if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+                return;
+            }
+
+            var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            var scheduleInfoEl = document.getElementById('pkVoHieuHoaScheduleInfo');
+            var warningBoxEl = document.getElementById('pkVoHieuHoaWarningBox');
+            var warningTextEl = document.getElementById('pkVoHieuHoaWarningText');
+            var tableWrapEl = document.getElementById('pkVoHieuHoaTableWrap');
+            var tableBodyEl = document.getElementById('pkVoHieuHoaTableBody');
+            var noAffectedEl = document.getElementById('pkVoHieuHoaNoAffected');
+            var idInputEl = document.getElementById('pkVoHieuHoaIdInput');
+            var confirmBtnEl = document.getElementById('pkVoHieuHoaConfirmBtn');
+
+            function resetModal() {
+                scheduleInfoEl.textContent = '';
+                warningBoxEl.classList.add('d-none');
+                warningTextEl.textContent = '';
+                tableWrapEl.classList.add('d-none');
+                tableBodyEl.innerHTML = '';
+                noAffectedEl.classList.add('d-none');
+                confirmBtnEl.textContent = 'Xác nhận vô hiệu hóa';
+            }
+
+            document.querySelectorAll('.js-vo-hieu-hoa-btn').forEach(function (btn) {
+                btn.addEventListener('click', function (event) {
+                    var checkUrl = btn.dataset.checkUrl;
+                    var fallbackHref = btn.getAttribute('href');
+                    if (!checkUrl) {
+                        return;
+                    }
+
+                    event.preventDefault();
+
+                    fetch(checkUrl, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                        .then(function (response) {
+                            if (!response.ok) {
+                                throw new Error('HTTP ' + response.status);
+                            }
+                            return response.json();
+                        })
+                        .then(function (data) {
+                            if (!data || !data.success) {
+                                window.location.href = fallbackHref;
+                                return;
+                            }
+
+                            resetModal();
+                            idInputEl.value = data.id;
+
+                            var titleLine = document.createElement('div');
+                            titleLine.className = 'fw-semibold text-dark';
+                            titleLine.textContent = data.doctorName + ' (' + data.specialtyName + ')';
+
+                            var detailLine = document.createElement('div');
+                            detailLine.className = 'small text-muted mt-1';
+                            detailLine.textContent = 'Ngày ' + data.ngayLam + ' • ' + data.tenCa + ' (' + data.khungGio + ')';
+
+                            scheduleInfoEl.appendChild(titleLine);
+                            scheduleInfoEl.appendChild(detailLine);
+
+                            if (data.affectedCount > 0 && Array.isArray(data.affectedAppointments)) {
+                                warningBoxEl.classList.remove('d-none');
+                                warningTextEl.textContent =
+                                    'Hiện có ' + data.affectedCount +
+                                    ' lịch hẹn đang hoạt động thuộc ca làm việc này. Sau khi xác nhận vô hiệu hóa, hệ thống sẽ gửi thông báo để lễ tân liên hệ xử lý với bệnh nhân.';
+
+                                data.affectedAppointments.forEach(function (item) {
+                                    var row = document.createElement('tr');
+
+                                    var codeCell = document.createElement('td');
+                                    codeCell.className = 'fw-semibold';
+                                    codeCell.textContent = item.maLichHen;
+
+                                    var nameCell = document.createElement('td');
+                                    nameCell.textContent = item.patientName;
+
+                                    var phoneCell = document.createElement('td');
+                                    phoneCell.textContent = item.patientPhone;
+
+                                    var timeCell = document.createElement('td');
+                                    timeCell.className = 'text-nowrap';
+                                    timeCell.textContent = item.gioKham;
+
+                                    var statusCell = document.createElement('td');
+                                    var badge = document.createElement('span');
+                                    badge.className = 'badge rounded-pill pk-status-badge ' + (item.trangThaiClass || 'pk-status-vang-mat');
+                                    badge.textContent = item.trangThaiText;
+                                    statusCell.appendChild(badge);
+
+                                    row.appendChild(codeCell);
+                                    row.appendChild(nameCell);
+                                    row.appendChild(phoneCell);
+                                    row.appendChild(timeCell);
+                                    row.appendChild(statusCell);
+                                    tableBodyEl.appendChild(row);
+                                });
+
+                                tableWrapEl.classList.remove('d-none');
+                                confirmBtnEl.textContent = 'Xác nhận vô hiệu hóa & thông báo lễ tân';
+                            } else {
+                                noAffectedEl.classList.remove('d-none');
+                            }
+
+                            modal.show();
+                        })
+                        .catch(function () {
+                            window.location.href = fallbackHref;
+                        });
+                });
+            });
+        })();
+    </script>
+}

@@ -729,6 +729,62 @@ textarea.form-control {
     padding: 0.45em 0.75em;
 }
 
+.pk-day-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: var(--pk-radius);
+    background-color: var(--pk-surface);
+    border: 1px solid var(--pk-border);
+    color: var(--pk-text);
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pk-day-pill:hover {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary-soft);
+    color: var(--pk-primary);
+}
+
+.pk-day-pill.is-today {
+    border-color: var(--pk-primary);
+    background-color: var(--pk-primary-soft);
+}
+
+.pk-week-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+}
+
+.pk-shift-card {
+    border: 1px solid #DCE7F3;
+    border-radius: var(--pk-radius);
+    background-color: #F8FBFF;
+    padding: 0.65rem 0.75rem;
+}
+
+.pk-shift-card.is-inactive {
+    border-color: var(--pk-border);
+    background-color: #F8F9FA;
+    opacity: 0.75;
+}
+
+@media (min-width: 768px) {
+    .pk-week-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1200px) {
+    .pk-week-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}
+
 .pk-price-table thead th {
     background-color: #F8FAFC;
     color: var(--pk-sidebar-bg);
