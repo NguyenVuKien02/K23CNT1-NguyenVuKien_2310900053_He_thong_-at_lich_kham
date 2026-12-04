@@ -1,0 +1,310 @@
+@model HoaDonLeTanIndexViewModel
+@{
+    ViewData["Title"] = "Thanh toán hóa đơn";
+    var ds = Model.DanhSach;
+    var tuNgayIso = Model.TuNgay?.ToString("yyyy-MM-dd");
+    var denNgayIso = Model.DenNgay?.ToString("yyyy-MM-dd");
+    var statusFilters = new[]
+    {
+        TrangThaiHoaDon.ChuaThanhToan,
+        TrangThaiHoaDon.DaThanhToan,
+        TrangThaiHoaDon.DaHuy
+    };
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Thanh toán hóa đơn</h2>
+        <p class="text-muted small mb-0">Quản lý hóa đơn chưa thanh toán, áp dụng giảm giá, xác nhận thu tiền và in hóa đơn.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="LeTan" asp-controller="TiepDon" asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-person-check" aria-hidden="true"></i>
+            <span>Tiếp đón hôm nay</span>
+        </a>
+    </div>
+</div>
+
+<!-- Bộ lọc tìm kiếm -->
+<div class="card mb-3">
+    <div class="card-body p-3">
+        <form method="get" asp-area="LeTan" asp-controller="ThanhToan" asp-action="Index" class="row g-2 align-items-end">
+            @if (Model.HienThiTatCa)
+            {
+                <input type="hidden" name="tatCa" value="true" />
+            }
+            else if (Model.TrangThai.HasValue)
+            {
+                <input type="hidden" name="trangThai" value="@((int)Model.TrangThai.Value)" />
+            }
+
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="filterTuNgay" class="form-label small fw-medium mb-1">Từ ngày lập</label>
+                <input type="date" id="filterTuNgay" name="tuNgay" value="@tuNgayIso" class="form-control" />
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="filterDenNgay" class="form-label small fw-medium mb-1">Đến ngày lập</label>
+                <input type="date" id="filterDenNgay" name="denNgay" value="@denNgayIso" class="form-control" />
+            </div>
+            <div class="col-12 col-lg-6">
+                <label for="filterTuKhoa" class="form-label small fw-medium mb-1">Tìm kiếm</label>
+                <input type="search" id="filterTuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control"
+                       placeholder="Mã hóa đơn (HD...), mã phiếu khám (PK...), tên bệnh nhân, mã BN, SĐT..." />
+            </div>
+            <div class="col-12 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Tìm</span>
+                </button>
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="Index" class="btn btn-secondary" title="Về danh sách chưa thanh toán">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Pills lọc theo trạng thái -->
+<div class="mb-3">
+    <div class="pk-filter-scroll" role="navigation" aria-label="Lọc hóa đơn theo trạng thái">
+        @foreach (var status in statusFilters)
+        {
+            var count = Model.DemTheoTrangThai.TryGetValue(status, out var val) ? val : 0;
+            var active = !Model.HienThiTatCa && Model.TrangThai == status;
+            <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="Index"
+               asp-route-trangThai="@((int)status)"
+               asp-route-tuNgay="@tuNgayIso"
+               asp-route-denNgay="@denNgayIso"
+               asp-route-tuKhoa="@Model.TuKhoa"
+               class="pk-filter-pill @(active ? "is-active" : "")">
+                <span>@EnumDisplayHelper.TenTrangThaiHoaDon(status)</span>
+                <span class="badge rounded-pill @(active ? "bg-white text-primary" : "bg-light text-dark")">@count</span>
+            </a>
+        }
+        <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="Index"
+           asp-route-tatCa="true"
+           asp-route-tuNgay="@tuNgayIso"
+           asp-route-denNgay="@denNgayIso"
+           asp-route-tuKhoa="@Model.TuKhoa"
+           class="pk-filter-pill @(Model.HienThiTatCa ? "is-active" : "")">
+            <span>Tất cả</span>
+            <span class="badge rounded-pill @(Model.HienThiTatCa ? "bg-white text-primary" : "bg-light text-dark")">@Model.TongTatCa</span>
+        </a>
+    </div>
+</div>
+
+@if (ds.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-receipt fs-1 text-muted opacity-50 d-block mb-2" aria-hidden="true"></i>
+            <p class="text-muted mb-3">
+                @if (!Model.HienThiTatCa && Model.TrangThai == TrangThaiHoaDon.ChuaThanhToan && !Model.CoBoLoc)
+                {
+                    <span>Hiện không có hóa đơn nào đang chờ thanh toán.</span>
+                }
+                else
+                {
+                    <span>Không có hóa đơn nào phù hợp với điều kiện lọc.</span>
+                }
+            </p>
+            @if (Model.CoBoLoc)
+            {
+                <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="Index" class="btn btn-secondary">
+                    Xem hóa đơn chưa thanh toán
+                </a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <!-- Mobile Cards (< 768px) -->
+    <div class="d-flex flex-column gap-3 d-md-none">
+        @foreach (var item in ds.Items)
+        {
+            <article class="card">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <div class="fw-bold text-primary">@item.MaHoaDon</div>
+                            <div class="small text-muted">Phiếu khám: @item.MaPhieuKham • @item.NgayLap.ToString("HH:mm dd/MM/yyyy")</div>
+                        </div>
+                        <trang-thai-hoa-don trang-thai="@item.TrangThai"></trang-thai-hoa-don>
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="fw-bold text-dark">@item.PatientName <span class="text-muted fw-normal">(@item.PatientCode)</span></div>
+                        <div class="small text-muted">
+                            @(string.IsNullOrWhiteSpace(item.PatientPhone) ? "Chưa có SĐT" : $"SĐT: {item.PatientPhone}")
+                        </div>
+                    </div>
+
+                    <div class="p-2 rounded bg-light border small mb-3">
+                        <div class="text-dark">BS. @item.DoctorName <span class="text-muted">(@item.SpecialtyName)</span></div>
+                        <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top">
+                            <span class="text-muted">Thành tiền (@item.SoMuc mục):</span>
+                            <strong class="text-primary fs-6">@item.ThanhTien.ToString("N0") đ</strong>
+                        </div>
+                        @if (item.GiamGia > 0)
+                        {
+                            <div class="text-muted">Đã giảm: @item.GiamGia.ToString("N0") đ (Tổng: @item.TongTien.ToString("N0") đ)</div>
+                        }
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="ChiTiet" asp-route-id="@item.Id"
+                           class="btn @(item.CoTheThanhToan ? "btn-success" : "btn-outline-primary") btn-sm flex-fill">
+                            <i class="bi @(item.CoTheThanhToan ? "bi-cash-coin" : "bi-eye")" aria-hidden="true"></i>
+                            <span>@(item.CoTheThanhToan ? "Thu tiền" : "Chi tiết")</span>
+                        </a>
+                        <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="InHoaDon" asp-route-id="@item.Id"
+                           class="btn btn-secondary btn-sm flex-fill">
+                            <i class="bi bi-printer" aria-hidden="true"></i>
+                            <span>In</span>
+                        </a>
+                        @if (item.CoTheHuy)
+                        {
+                            <form method="post" asp-area="LeTan" asp-controller="ThanhToan" asp-action="Huy" asp-route-id="@item.Id" class="d-flex flex-fill">
+                                @Html.AntiForgeryToken()
+                                <button type="submit"
+                                        class="btn btn-outline-danger btn-sm flex-fill"
+                                        data-confirm="Bạn có chắc chắn muốn hủy hóa đơn '@item.MaHoaDon' của bệnh nhân '@item.PatientName'?"
+                                        data-confirm-title="Hủy hóa đơn"
+                                        data-confirm-btn="Xác nhận hủy"
+                                        data-confirm-variant="danger">
+                                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                    <span>Hủy</span>
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <!-- Desktop Table (>= 768px) -->
+    <div class="card d-none d-md-block">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">
+                @(Model.HienThiTatCa
+                    ? "Tất cả hóa đơn"
+                    : $"Hóa đơn {EnumDisplayHelper.TenTrangThaiHoaDon(Model.TrangThai ?? TrangThaiHoaDon.ChuaThanhToan).ToLowerInvariant()}")
+            </span>
+            <span class="small text-muted">Tổng: <strong class="text-dark">@ds.TotalCount</strong> hóa đơn</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 pk-price-table">
+                <thead>
+                    <tr>
+                        <th>Mã hóa đơn</th>
+                        <th>Bệnh nhân</th>
+                        <th>Bác sĩ &amp; Chuyên khoa</th>
+                        <th class="text-end">Tổng / Giảm / Thu</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ds.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-primary">@item.MaHoaDon</div>
+                                <div class="small text-muted">PK: @item.MaPhieuKham</div>
+                                <div class="small text-muted">@item.NgayLap.ToString("HH:mm dd/MM/yyyy")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.PatientName</div>
+                                <div class="small text-muted">
+                                    @item.PatientCode
+                                    @if (!string.IsNullOrWhiteSpace(item.PatientPhone))
+                                    {
+                                        <span> • @item.PatientPhone</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">BS. @item.DoctorName</div>
+                                <div class="small text-muted">@item.SpecialtyName • @item.SoMuc khoản mục</div>
+                            </td>
+                            <td class="text-end">
+                                <div class="fw-bold text-primary">@item.ThanhTien.ToString("N0") đ</div>
+                                @if (item.GiamGia > 0)
+                                {
+                                    <div class="small text-muted">Tổng: @item.TongTien.ToString("N0") đ</div>
+                                    <div class="small text-success">Giảm: -@item.GiamGia.ToString("N0") đ</div>
+                                }
+                            </td>
+                            <td>
+                                <trang-thai-hoa-don trang-thai="@item.TrangThai"></trang-thai-hoa-don>
+                                @if (item.TrangThai == TrangThaiHoaDon.DaThanhToan && item.PhuongThucThanhToan.HasValue)
+                                {
+                                    <div class="small text-muted mt-1">
+                                        @EnumDisplayHelper.TenPhuongThucThanhToan(item.PhuongThucThanhToan)
+                                        @if (item.NgayThanhToan.HasValue)
+                                        {
+                                            <span> • @item.NgayThanhToan.Value.ToString("dd/MM HH:mm")</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="ChiTiet" asp-route-id="@item.Id"
+                                       class="btn btn-sm @(item.CoTheThanhToan ? "btn-success" : "btn-outline-primary")">
+                                        <i class="bi @(item.CoTheThanhToan ? "bi-cash-coin" : "bi-eye")" aria-hidden="true"></i>
+                                        <span>@(item.CoTheThanhToan ? "Thu tiền" : "Chi tiết")</span>
+                                    </a>
+                                    <a asp-area="LeTan" asp-controller="ThanhToan" asp-action="InHoaDon" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-secondary" title="In hóa đơn">
+                                        <i class="bi bi-printer" aria-hidden="true"></i>
+                                        <span>In</span>
+                                    </a>
+                                    @if (item.CoTheHuy)
+                                    {
+                                        <form method="post" asp-area="LeTan" asp-controller="ThanhToan" asp-action="Huy" asp-route-id="@item.Id" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-confirm="Bạn có chắc chắn muốn hủy hóa đơn '@item.MaHoaDon' của bệnh nhân '@item.PatientName'?"
+                                                    data-confirm-title="Hủy hóa đơn"
+                                                    data-confirm-btn="Xác nhận hủy"
+                                                    data-confirm-variant="danger">
+                                                <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                                <span>Hủy</span>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <partial name="_LeTanPaginationPartial" model="@(new LeTanPaginationViewModel
+    {
+        PageIndex = ds.PageIndex,
+        TotalPages = ds.TotalPages,
+        TotalCount = ds.TotalCount,
+        StartItem = ds.StartItem,
+        EndItem = ds.EndItem,
+        ItemLabel = "hóa đơn",
+        Controller = "ThanhToan",
+        RouteValues = new Dictionary<string, string?>
+        {
+            ["trangThai"] = !Model.HienThiTatCa && Model.TrangThai.HasValue ? ((int)Model.TrangThai.Value).ToString() : null,
+            ["tatCa"] = Model.HienThiTatCa ? "true" : null,
+            ["tuNgay"] = tuNgayIso,
+            ["denNgay"] = denNgayIso,
+            ["tuKhoa"] = Model.TuKhoa
+        }
+    })" />
+}

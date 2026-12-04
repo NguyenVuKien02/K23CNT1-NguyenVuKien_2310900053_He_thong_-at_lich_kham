@@ -83,4 +83,22 @@ public static class EnumDisplayHelper
         TrangThaiHoaDon.DaHuy => "Đã hủy",
         _ => trangThai.ToString()
     };
+
+    public static string TenPhuongThucThanhToan(PhuongThucThanhToan? phuongThuc) => phuongThuc switch
+    {
+        PhuongThucThanhToan.TienMat => "Tiền mặt",
+        PhuongThucThanhToan.ChuyenKhoan => "Chuyển khoản",
+        PhuongThucThanhToan.The => "Thẻ",
+        PhuongThucThanhToan.ViDienTu => "Ví điện tử",
+        null => "Chưa chọn",
+        _ => phuongThuc.ToString() ?? "Chưa chọn"
+    };
+
+    public static string TenLoaiMucHoaDon(LoaiMucHoaDon loaiMuc) => loaiMuc switch
+    {
+        LoaiMucHoaDon.PhiKham => "Phí khám",
+        LoaiMucHoaDon.Thuoc => "Thuốc",
+        LoaiMucHoaDon.DichVu => "Dịch vụ",
+        _ => loaiMuc.ToString()
+    };
 }
