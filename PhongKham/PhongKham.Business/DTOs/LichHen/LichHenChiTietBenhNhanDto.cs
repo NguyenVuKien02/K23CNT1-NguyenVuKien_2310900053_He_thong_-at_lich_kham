@@ -1,3 +1,4 @@
+using PhongKham.Business.DTOs.DanhGia;
 using PhongKham.Common.Enums;
 
 namespace PhongKham.Business.DTOs.LichHen;
@@ -57,6 +58,8 @@ public class LichHenChiTietBenhNhanDto
     public int? PhieuKhamId { get; set; }
 
     public bool CoDanhGia { get; set; }
+
+    public DanhGiaHienThiDto? DanhGia { get; set; }
 
     public bool CoTheHuy { get; set; }
 

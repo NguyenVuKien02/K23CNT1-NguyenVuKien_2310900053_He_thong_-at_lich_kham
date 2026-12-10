@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PhongKham.Business.DTOs.DanhGia;
 using PhongKham.Business.DTOs.LichHen;
 using PhongKham.Business.Helpers;
 using PhongKham.Common.Constants;
@@ -649,6 +650,16 @@ public class LichHenService : ILichHenService
                 lh.NgayTao,
                 PhieuKhamId = lh.PhieuKham != null ? (int?)lh.PhieuKham.Id : null,
                 CoDanhGia = lh.DanhGium != null,
+                DanhGia = lh.DanhGium == null
+                    ? null
+                    : new DanhGiaHienThiDto
+                    {
+                        Id = lh.DanhGium.Id,
+                        SoSao = lh.DanhGium.SoSao,
+                        NhanXet = lh.DanhGium.NhanXet,
+                        NgayDanhGia = lh.DanhGium.NgayDanhGia,
+                        HienThi = lh.DanhGium.HienThi
+                    },
                 LichSu = lh.LichSuLichHens
                     .OrderByDescending(ls => ls.ThoiGian)
                     .ThenByDescending(ls => ls.Id)
@@ -711,6 +722,7 @@ public class LichHenService : ILichHenService
             CoPhieuKham = detail.PhieuKhamId.HasValue,
             PhieuKhamId = detail.PhieuKhamId,
             CoDanhGia = detail.CoDanhGia,
+            DanhGia = detail.DanhGia,
             CoTheHuy = coTheHuy,
             CoTheDoiLich = coTheHuy,
             LyDoKhongTheHuy = lyDoKhongTheHuy,

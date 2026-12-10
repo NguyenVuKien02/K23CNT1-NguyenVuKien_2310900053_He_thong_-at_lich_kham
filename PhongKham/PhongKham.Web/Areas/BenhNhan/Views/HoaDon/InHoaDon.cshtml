@@ -1,0 +1,132 @@
+@model HoaDonBenhNhanChiTietViewModel
+@{
+    ViewData["Title"] = $"In hóa đơn {Model.MaHoaDon}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@Model.Id" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Quay lại chi tiết</span>
+        </a>
+        <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="Index" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-receipt" aria-hidden="true"></i>
+            <span>Danh sách hóa đơn</span>
+        </a>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="window.print()">
+        <i class="bi bi-printer" aria-hidden="true"></i>
+        <span>In hóa đơn</span>
+    </button>
+</div>
+
+<article class="pk-invoice-sheet">
+    <header class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 pb-3 mb-4 border-bottom border-2">
+        <div>
+            <div class="fw-bold fs-5 text-primary text-uppercase">Phòng Khám Đa Khoa</div>
+            <div class="small text-muted">Hệ thống khám chữa bệnh tư nhân chất lượng cao</div>
+            <div class="small text-muted">Ngày lập hóa đơn: @Model.NgayLap.ToString("HH:mm dd/MM/yyyy")</div>
+        </div>
+        <div class="text-sm-end">
+            <div class="small text-muted">Mã hóa đơn</div>
+            <div class="fw-bold fs-5">@Model.MaHoaDon</div>
+            <div class="mt-1">
+                <trang-thai-hoa-don trang-thai="@Model.TrangThai"></trang-thai-hoa-don>
+            </div>
+        </div>
+    </header>
+
+    <div class="text-center mb-4">
+        <h2 class="h4 fw-bold text-uppercase mb-1">Hóa đơn khám chữa bệnh</h2>
+        <div class="small text-muted">Phiếu khám: <strong>@Model.MaPhieuKham</strong> • Ngày khám: @Model.NgayKham.ToString("dd/MM/yyyy")</div>
+    </div>
+
+    <section class="row g-3 mb-4 small">
+        <div class="col-12 col-sm-6">
+            <div class="p-3 border rounded h-100">
+                <div class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Thông tin bệnh nhân</div>
+                <div class="mb-1">Họ và tên: <strong>@Model.PatientName</strong></div>
+                <div class="mb-1">Mã bệnh nhân: <strong>@Model.PatientCode</strong></div>
+                <div class="mb-1">
+                    Ngày sinh / Giới tính:
+                    @(Model.PatientDateOfBirth?.ToString("dd/MM/yyyy") ?? "—") • @EnumDisplayHelper.TenGioiTinh(Model.PatientGender)
+                </div>
+                <div class="mb-1">Số điện thoại: @(Model.PatientPhone ?? "—")</div>
+                <div>Địa chỉ: @(Model.PatientAddress ?? "—")</div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6">
+            <div class="p-3 border rounded h-100">
+                <div class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem;">Thông tin khám &amp; Thanh toán</div>
+                <div class="mb-1">Bác sĩ khám: <strong>@Model.DoctorDisplayName</strong></div>
+                <div class="mb-1">Chuyên khoa: @Model.SpecialtyName</div>
+                @if (!string.IsNullOrWhiteSpace(Model.ChanDoan))
+                {
+                    <div class="mb-1">Chẩn đoán: @Model.ChanDoan</div>
+                }
+                <div class="mb-1">
+                    Phương thức:
+                    <strong>@EnumDisplayHelper.TenPhuongThucThanhToan(Model.PhuongThucThanhToan)</strong>
+                </div>
+                <div>
+                    Ngày thanh toán:
+                    <strong>@(Model.NgayThanhToan?.ToString("HH:mm dd/MM/yyyy") ?? "Chưa thanh toán")</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-4">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0 pk-invoice-table">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 52px;">STT</th>
+                        <th style="width: 110px;">Loại</th>
+                        <th>Nội dung dịch vụ / Thuốc</th>
+                        <th class="text-center" style="width: 68px;">SL</th>
+                        <th class="text-end" style="width: 130px;">Đơn giá</th>
+                        <th class="text-end" style="width: 140px;">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.ChiTiet.Count; i++)
+                    {
+                        var line = Model.ChiTiet[i];
+                        <tr>
+                            <td class="text-center">@(i + 1)</td>
+                            <td>@EnumDisplayHelper.TenLoaiMucHoaDon(line.LoaiMuc)</td>
+                            <td>@line.TenMuc</td>
+                            <td class="text-center">@line.SoLuong</td>
+                            <td class="text-end">@line.DonGia.ToString("N0") đ</td>
+                            <td class="text-end fw-semibold">@line.ThanhTien.ToString("N0") đ</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="pk-invoice-no-break">
+        <div class="row justify-content-end mb-4">
+            <div class="col-12 col-sm-6">
+                <table class="table table-sm table-borderless mb-0">
+                    <tbody>
+                        <tr>
+                            <td class="text-muted">Tổng cộng:</td>
+                            <td class="text-end fw-semibold">@Model.TongTien.ToString("N0") đ</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Giảm giá:</td>
+                            <td class="text-end fw-semibold">-@Model.GiamGia.ToString("N0") đ</td>
+                        </tr>
+                        <tr class="border-top">
+                            <td class="fw-bold fs-6 pt-2">Thành tiền thanh toán:</td>
+                            <td class="text-end fw-bold fs-5 text-primary pt-2">@Model.ThanhTien.ToString("N0") đ</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</article>

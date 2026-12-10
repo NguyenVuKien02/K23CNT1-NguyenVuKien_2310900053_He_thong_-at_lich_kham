@@ -123,6 +123,14 @@ else
                             <i class="bi bi-eye" aria-hidden="true"></i>
                             <span>Chi tiết</span>
                         </a>
+                        @if (item.TrangThai == TrangThaiLichHen.HoanThanh && !item.CoDanhGia)
+                        {
+                            <a asp-area="BenhNhan" asp-controller="DanhGia" asp-action="Tao" asp-route-lichHenId="@item.Id"
+                               class="btn btn-warning btn-sm flex-fill text-dark">
+                                <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                <span>Đánh giá</span>
+                            </a>
+                        }
                         @if (item.CoTheDoiLich)
                         {
                             <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="DoiLich" asp-route-id="@item.Id"
@@ -187,6 +195,12 @@ else
                             </td>
                             <td>
                                 <trang-thai-lich-hen trang-thai="@item.TrangThai"></trang-thai-lich-hen>
+                                @if (item.CoDanhGia)
+                                {
+                                    <div class="small text-warning mt-1 fw-medium">
+                                        <i class="bi bi-star-fill me-1" aria-hidden="true"></i>Đã đánh giá
+                                    </div>
+                                }
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex flex-wrap justify-content-end gap-2">
@@ -195,6 +209,14 @@ else
                                         <i class="bi bi-eye" aria-hidden="true"></i>
                                         <span>Chi tiết</span>
                                     </a>
+                                    @if (item.TrangThai == TrangThaiLichHen.HoanThanh && !item.CoDanhGia)
+                                    {
+                                        <a asp-area="BenhNhan" asp-controller="DanhGia" asp-action="Tao" asp-route-lichHenId="@item.Id"
+                                           class="btn btn-warning btn-sm text-dark">
+                                            <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                            <span>Đánh giá</span>
+                                        </a>
+                                    }
                                     @if (item.CoTheDoiLich)
                                     {
                                         <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="DoiLich" asp-route-id="@item.Id"

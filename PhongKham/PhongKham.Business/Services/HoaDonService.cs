@@ -163,58 +163,128 @@ public class HoaDonService : IHoaDonService
             return Result<HoaDonChiTietDto>.Fail("Không tìm thấy hóa đơn.");
         }
 
-        var hoaDon = await _unitOfWork.HoaDons.Query()
+        var hoaDon = await ProjectChiTiet(_unitOfWork.HoaDons.Query()
             .AsNoTracking()
-            .Where(hd => hd.Id == hoaDonId)
-            .Select(hd => new HoaDonChiTietDto
-            {
-                Id = hd.Id,
-                MaHoaDon = hd.MaHoaDon,
-                PhieuKhamId = hd.PhieuKhamId,
-                MaPhieuKham = hd.PhieuKham.MaPhieuKham,
-                NgayKham = hd.PhieuKham.NgayKham,
-                ChanDoan = hd.PhieuKham.ChanDoan,
-                LichHenId = hd.PhieuKham.LichHenId,
-                MaLichHen = hd.PhieuKham.LichHen != null ? hd.PhieuKham.LichHen.MaLichHen : null,
-                PatientId = hd.PatientId,
-                PatientCode = hd.Patient.PatientCode,
-                PatientName = hd.Patient.FullName,
-                PatientDateOfBirth = hd.Patient.DateOfBirth,
-                PatientGender = hd.Patient.Gender,
-                PatientPhone = hd.Patient.Phone,
-                PatientAddress = hd.Patient.Address,
-                PatientIdentityNumber = hd.Patient.IdentityNumber,
-                DoctorName = hd.PhieuKham.Doctor.FullName,
-                DoctorDegree = hd.PhieuKham.Doctor.Degree,
-                SpecialtyName = hd.PhieuKham.Doctor.Specialty.Name,
-                NguoiLapId = hd.NguoiLapId,
-                NguoiLapName = hd.NguoiLap != null ? hd.NguoiLap.FullName : null,
-                TongTien = hd.TongTien,
-                GiamGia = hd.GiamGia,
-                ThanhTien = hd.ThanhTien ?? (hd.TongTien - hd.GiamGia),
-                PhuongThucThanhToan = hd.PhuongThucThanhToan,
-                TrangThai = hd.TrangThai,
-                NgayLap = hd.NgayLap,
-                NgayThanhToan = hd.NgayThanhToan,
-                ChiTiet = hd.ChiTietHoaDons
-                    .OrderBy(ct => ct.LoaiMuc)
-                    .ThenBy(ct => ct.Id)
-                    .Select(ct => new ChiTietHoaDonItemDto
-                    {
-                        Id = ct.Id,
-                        LoaiMuc = ct.LoaiMuc,
-                        TenMuc = ct.TenMuc,
-                        SoLuong = ct.SoLuong,
-                        DonGia = ct.DonGia,
-                        ThanhTien = ct.ThanhTien ?? (ct.SoLuong * ct.DonGia)
-                    })
-                    .ToList()
-            })
+            .Where(hd => hd.Id == hoaDonId))
             .FirstOrDefaultAsync(cancellationToken);
 
         return hoaDon is null
             ? Result<HoaDonChiTietDto>.Fail("Không tìm thấy hóa đơn.")
             : Result<HoaDonChiTietDto>.Ok(hoaDon);
+    }
+
+    public async Task<Result<HoaDonChiTietDto>> LayChiTietCuaBenhNhanAsync(
+        int hoaDonId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (hoaDonId <= 0 || userId <= 0)
+        {
+            return Result<HoaDonChiTietDto>.Fail("Không tìm thấy hóa đơn hoặc bạn không có quyền truy cập.");
+        }
+
+        var patientId = await LayPatientIdTheoUserIdAsync(userId, cancellationToken);
+        if (!patientId.HasValue)
+        {
+            return Result<HoaDonChiTietDto>.Fail("Không tìm thấy hồ sơ bệnh nhân.");
+        }
+
+        var hoaDon = await ProjectChiTiet(_unitOfWork.HoaDons.Query()
+            .AsNoTracking()
+            .Where(hd => hd.Id == hoaDonId && hd.PatientId == patientId.Value))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return hoaDon is null
+            ? Result<HoaDonChiTietDto>.Fail("Không tìm thấy hóa đơn hoặc bạn không có quyền truy cập.")
+            : Result<HoaDonChiTietDto>.Ok(hoaDon);
+    }
+
+    public async Task<Result<DanhSachHoaDonBenhNhanDto>> LayDanhSachCuaBenhNhanAsync(
+        int userId,
+        HoaDonFilterDto filter,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+        {
+            return Result<DanhSachHoaDonBenhNhanDto>.Fail("Không tìm thấy hồ sơ bệnh nhân.");
+        }
+
+        var patientId = await LayPatientIdTheoUserIdAsync(userId, cancellationToken);
+        if (!patientId.HasValue)
+        {
+            return Result<DanhSachHoaDonBenhNhanDto>.Fail("Không tìm thấy hồ sơ bệnh nhân.");
+        }
+
+        var baseQuery = _unitOfWork.HoaDons.Query()
+            .AsNoTracking()
+            .Where(hd => hd.PatientId == patientId.Value);
+
+        var ketQua = await TimKiemTrenQueryAsync(baseQuery, filter, cancellationToken);
+        return Result<DanhSachHoaDonBenhNhanDto>.Ok(new DanhSachHoaDonBenhNhanDto
+        {
+            DanhSach = ketQua.DanhSach,
+            DemTheoTrangThai = ketQua.DemTheoTrangThai,
+            TongTatCa = ketQua.TongTatCa
+        });
+    }
+
+    private async Task<int?> LayPatientIdTheoUserIdAsync(
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        return await _unitOfWork.Repository<Patient>().Query()
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => (int?)p.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private static IQueryable<HoaDonChiTietDto> ProjectChiTiet(IQueryable<HoaDon> query)
+    {
+        return query.Select(hd => new HoaDonChiTietDto
+        {
+            Id = hd.Id,
+            MaHoaDon = hd.MaHoaDon,
+            PhieuKhamId = hd.PhieuKhamId,
+            MaPhieuKham = hd.PhieuKham.MaPhieuKham,
+            NgayKham = hd.PhieuKham.NgayKham,
+            ChanDoan = hd.PhieuKham.ChanDoan,
+            LichHenId = hd.PhieuKham.LichHenId,
+            MaLichHen = hd.PhieuKham.LichHen != null ? hd.PhieuKham.LichHen.MaLichHen : null,
+            PatientId = hd.PatientId,
+            PatientCode = hd.Patient.PatientCode,
+            PatientName = hd.Patient.FullName,
+            PatientDateOfBirth = hd.Patient.DateOfBirth,
+            PatientGender = hd.Patient.Gender,
+            PatientPhone = hd.Patient.Phone,
+            PatientAddress = hd.Patient.Address,
+            PatientIdentityNumber = hd.Patient.IdentityNumber,
+            DoctorName = hd.PhieuKham.Doctor.FullName,
+            DoctorDegree = hd.PhieuKham.Doctor.Degree,
+            SpecialtyName = hd.PhieuKham.Doctor.Specialty.Name,
+            NguoiLapId = hd.NguoiLapId,
+            NguoiLapName = hd.NguoiLap != null ? hd.NguoiLap.FullName : null,
+            TongTien = hd.TongTien,
+            GiamGia = hd.GiamGia,
+            ThanhTien = hd.ThanhTien ?? (hd.TongTien - hd.GiamGia),
+            PhuongThucThanhToan = hd.PhuongThucThanhToan,
+            TrangThai = hd.TrangThai,
+            NgayLap = hd.NgayLap,
+            NgayThanhToan = hd.NgayThanhToan,
+            ChiTiet = hd.ChiTietHoaDons
+                .OrderBy(ct => ct.LoaiMuc)
+                .ThenBy(ct => ct.Id)
+                .Select(ct => new ChiTietHoaDonItemDto
+                {
+                    Id = ct.Id,
+                    LoaiMuc = ct.LoaiMuc,
+                    TenMuc = ct.TenMuc,
+                    SoLuong = ct.SoLuong,
+                    DonGia = ct.DonGia,
+                    ThanhTien = ct.ThanhTien ?? (ct.SoLuong * ct.DonGia)
+                })
+                .ToList()
+        });
     }
 
     public async Task<IReadOnlyList<HoaDonListItemDto>> LayDanhSachChuaThanhToanAsync(
@@ -252,11 +322,18 @@ public class HoaDonService : IHoaDonService
         HoaDonFilterDto filter,
         CancellationToken cancellationToken = default)
     {
+        var baseQuery = _unitOfWork.HoaDons.Query().AsNoTracking();
+        return await TimKiemTrenQueryAsync(baseQuery, filter, cancellationToken);
+    }
+
+    private static async Task<DanhSachHoaDonLeTanDto> TimKiemTrenQueryAsync(
+        IQueryable<HoaDon> baseQuery,
+        HoaDonFilterDto filter,
+        CancellationToken cancellationToken)
+    {
         filter ??= new HoaDonFilterDto();
         var normalizedPageSize = filter.PageSize < 1 ? PagedList<HoaDonListItemDto>.DefaultPageSize : filter.PageSize;
         var normalizedPage = filter.Page < 1 ? 1 : filter.Page;
-
-        var baseQuery = _unitOfWork.HoaDons.Query().AsNoTracking();
 
         if (filter.TuNgay.HasValue)
         {
@@ -276,6 +353,8 @@ public class HoaDonService : IHoaDonService
             baseQuery = baseQuery.Where(hd =>
                 hd.MaHoaDon.Contains(keyword) ||
                 hd.PhieuKham.MaPhieuKham.Contains(keyword) ||
+                hd.PhieuKham.Doctor.FullName.Contains(keyword) ||
+                hd.PhieuKham.Doctor.Specialty.Name.Contains(keyword) ||
                 hd.Patient.FullName.Contains(keyword) ||
                 hd.Patient.PatientCode.Contains(keyword) ||
                 (hd.Patient.Phone != null && hd.Patient.Phone.Contains(keyword)));

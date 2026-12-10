@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PhongKham.Business.DTOs.Patients;
+using PhongKham.Business.DTOs.PhieuKham;
 using PhongKham.Business.Helpers;
 using PhongKham.Common.Helpers;
 using PhongKham.Common.Results;
@@ -362,5 +363,325 @@ public class PatientService : IPatientService
         }
 
         return Result.Ok();
+    }
+
+    public async Task<Result<HoSoSucKhoeBenhNhanDto>> LayHoSoSucKhoeBenhNhanAsync(
+        int userId,
+        string? tuKhoa = null,
+        DateOnly? tuNgay = null,
+        DateOnly? denNgay = null,
+        int page = 1,
+        int pageSize = PagedList<PhieuKhamBenhNhanItemDto>.DefaultPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+        {
+            return Result<HoSoSucKhoeBenhNhanDto>.Fail("Không tìm thấy hồ sơ bệnh nhân.");
+        }
+
+        var patient = await _unitOfWork.Repository<Patient>().Query()
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => new
+            {
+                p.Id,
+                p.PatientCode,
+                p.FullName,
+                p.DateOfBirth,
+                p.Gender,
+                p.Phone,
+                p.Email,
+                p.Address,
+                p.IdentityNumber,
+                HoSo = p.HoSoBenhAn == null
+                    ? null
+                    : new
+                    {
+                        p.HoSoBenhAn.Id,
+                        p.HoSoBenhAn.MaHoSo,
+                        p.HoSoBenhAn.NhomMau,
+                        p.HoSoBenhAn.DiUng,
+                        p.HoSoBenhAn.TienSuBenh,
+                        p.HoSoBenhAn.BenhManTinh,
+                        p.HoSoBenhAn.TienSuGiaDinh,
+                        p.HoSoBenhAn.NguoiLienHe,
+                        p.HoSoBenhAn.SdtNguoiLienHe,
+                        p.HoSoBenhAn.NgayTao,
+                        p.HoSoBenhAn.NgayCapNhat
+                    }
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (patient is null)
+        {
+            return Result<HoSoSucKhoeBenhNhanDto>.Fail("Không tìm thấy hồ sơ bệnh nhân.");
+        }
+
+        var normalizedPageSize = pageSize < 1 ? PagedList<PhieuKhamBenhNhanItemDto>.DefaultPageSize : pageSize;
+        var normalizedPage = page < 1 ? 1 : page;
+
+        var dto = new HoSoSucKhoeBenhNhanDto
+        {
+            PatientId = patient.Id,
+            PatientCode = patient.PatientCode,
+            FullName = patient.FullName,
+            DateOfBirth = patient.DateOfBirth,
+            Gender = patient.Gender,
+            Phone = patient.Phone,
+            Email = patient.Email,
+            Address = patient.Address,
+            IdentityNumber = patient.IdentityNumber
+        };
+
+        if (patient.HoSo is null)
+        {
+            dto.LichSuKham = PagedList<PhieuKhamBenhNhanItemDto>.Empty(normalizedPageSize);
+            return Result<HoSoSucKhoeBenhNhanDto>.Ok(dto);
+        }
+
+        dto.HoSoBenhAnId = patient.HoSo.Id;
+        dto.MaHoSo = patient.HoSo.MaHoSo;
+        dto.NhomMau = patient.HoSo.NhomMau;
+        dto.DiUng = patient.HoSo.DiUng;
+        dto.TienSuBenh = patient.HoSo.TienSuBenh;
+        dto.BenhManTinh = patient.HoSo.BenhManTinh;
+        dto.TienSuGiaDinh = patient.HoSo.TienSuGiaDinh;
+        dto.NguoiLienHe = patient.HoSo.NguoiLienHe;
+        dto.SdtNguoiLienHe = patient.HoSo.SdtNguoiLienHe;
+        dto.NgayTaoHoSo = patient.HoSo.NgayTao;
+        dto.NgayCapNhatHoSo = patient.HoSo.NgayCapNhat;
+
+        var baseQuery = _unitOfWork.PhieuKhams.Query()
+            .AsNoTracking()
+            .Where(pk => pk.HoSoBenhAnId == patient.HoSo.Id);
+
+        dto.TongLuotKham = await baseQuery.CountAsync(cancellationToken);
+
+        var filteredQuery = baseQuery;
+        if (tuNgay.HasValue)
+        {
+            var tuNgayDt = tuNgay.Value.ToDateTime(TimeOnly.MinValue);
+            filteredQuery = filteredQuery.Where(pk => pk.NgayKham >= tuNgayDt);
+        }
+
+        if (denNgay.HasValue)
+        {
+            var denNgayExclusive = denNgay.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            filteredQuery = filteredQuery.Where(pk => pk.NgayKham < denNgayExclusive);
+        }
+
+        if (!string.IsNullOrWhiteSpace(tuKhoa))
+        {
+            var keyword = tuKhoa.Trim();
+            filteredQuery = filteredQuery.Where(pk =>
+                pk.MaPhieuKham.Contains(keyword) ||
+                pk.Doctor.FullName.Contains(keyword) ||
+                pk.Doctor.Specialty.Name.Contains(keyword) ||
+                (pk.ChanDoan != null && pk.ChanDoan.Contains(keyword)) ||
+                (pk.TrieuChung != null && pk.TrieuChung.Contains(keyword)));
+        }
+
+        var totalCount = await filteredQuery.CountAsync(cancellationToken);
+        if (totalCount == 0)
+        {
+            dto.LichSuKham = PagedList<PhieuKhamBenhNhanItemDto>.Empty(normalizedPageSize);
+            return Result<HoSoSucKhoeBenhNhanDto>.Ok(dto);
+        }
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)normalizedPageSize);
+        if (normalizedPage > totalPages)
+        {
+            normalizedPage = totalPages;
+        }
+
+        var items = await filteredQuery
+            .OrderByDescending(pk => pk.NgayKham)
+            .ThenByDescending(pk => pk.Id)
+            .Skip((normalizedPage - 1) * normalizedPageSize)
+            .Take(normalizedPageSize)
+            .Select(pk => new PhieuKhamBenhNhanItemDto
+            {
+                Id = pk.Id,
+                MaPhieuKham = pk.MaPhieuKham,
+                NgayKham = pk.NgayKham,
+                DoctorId = pk.DoctorId,
+                DoctorName = pk.Doctor.FullName,
+                DoctorDegree = pk.Doctor.Degree,
+                SpecialtyName = pk.Doctor.Specialty.Name,
+                TrieuChung = pk.TrieuChung,
+                ChanDoan = pk.ChanDoan,
+                NgayTaiKham = pk.NgayTaiKham,
+                TrangThai = pk.TrangThai,
+                LichHenId = pk.LichHenId,
+                MaLichHen = pk.LichHen != null ? pk.LichHen.MaLichHen : null,
+                SoLoaiThuoc = pk.DonThuocs.SelectMany(dt => dt.ChiTietDonThuocs).Count(),
+                SoDichVu = pk.ChiDinhDichVus.Count,
+                SoDichVuDaCoKetQua = pk.ChiDinhDichVus.Count(cd => cd.TrangThai == Common.Enums.TrangThaiChiDinh.DaCoKetQua),
+                HoaDonId = pk.HoaDon != null ? pk.HoaDon.Id : null,
+                MaHoaDon = pk.HoaDon != null ? pk.HoaDon.MaHoaDon : null,
+                TrangThaiHoaDon = pk.HoaDon != null ? pk.HoaDon.TrangThai : null
+            })
+            .ToListAsync(cancellationToken);
+
+        dto.LichSuKham = new PagedList<PhieuKhamBenhNhanItemDto>(
+            items,
+            totalCount,
+            normalizedPage,
+            normalizedPageSize);
+
+        return Result<HoSoSucKhoeBenhNhanDto>.Ok(dto);
+    }
+
+    public async Task<Result<PhieuKhamBenhNhanChiTietDto>> LayChiTietPhieuKhamBenhNhanAsync(
+        int phieuKhamId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (phieuKhamId <= 0 || userId <= 0)
+        {
+            return Result<PhieuKhamBenhNhanChiTietDto>.Fail("Không tìm thấy phiếu khám hoặc bạn không có quyền truy cập.");
+        }
+
+        var patientId = await _unitOfWork.Repository<Patient>().Query()
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => (int?)p.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (!patientId.HasValue)
+        {
+            return Result<PhieuKhamBenhNhanChiTietDto>.Fail("Không tìm thấy hồ sơ bệnh nhân.");
+        }
+
+        var phieuKham = await _unitOfWork.PhieuKhams.Query()
+            .AsNoTracking()
+            .Include(pk => pk.HoSoBenhAn)
+                .ThenInclude(hs => hs.Patient)
+            .Include(pk => pk.Doctor)
+                .ThenInclude(d => d.Specialty)
+            .Include(pk => pk.LichHen)
+            .Include(pk => pk.DonThuocs)
+                .ThenInclude(dt => dt.ChiTietDonThuocs)
+                    .ThenInclude(ct => ct.Medicine)
+            .Include(pk => pk.ChiDinhDichVus)
+                .ThenInclude(cd => cd.DichVu)
+            .Include(pk => pk.HoaDon)
+            .FirstOrDefaultAsync(
+                pk => pk.Id == phieuKhamId && pk.HoSoBenhAn.PatientId == patientId.Value,
+                cancellationToken);
+
+        if (phieuKham is null)
+        {
+            return Result<PhieuKhamBenhNhanChiTietDto>.Fail("Không tìm thấy phiếu khám hoặc bạn không có quyền truy cập.");
+        }
+
+        var donThuocEntity = phieuKham.DonThuocs.OrderBy(dt => dt.Id).FirstOrDefault();
+        DonThuocDto? donThuocDto = null;
+        if (donThuocEntity is not null)
+        {
+            var chiTietThuoc = donThuocEntity.ChiTietDonThuocs
+                .OrderBy(ct => ct.Id)
+                .Select(ct => new ChiTietDonThuocItemDto
+                {
+                    Id = ct.Id,
+                    MedicineId = ct.MedicineId,
+                    MedicineName = ct.Medicine.Name,
+                    ActiveIngredient = ct.Medicine.ActiveIngredient,
+                    Unit = ct.Medicine.Unit,
+                    StockQuantity = ct.Medicine.StockQuantity,
+                    SoLuong = ct.SoLuong,
+                    LieuDung = ct.LieuDung,
+                    CachDung = ct.CachDung,
+                    SoNgayDung = ct.SoNgayDung,
+                    DonGia = ct.DonGia,
+                    ThanhTien = ct.SoLuong * ct.DonGia,
+                    GhiChu = ct.GhiChu
+                })
+                .ToList();
+
+            donThuocDto = new DonThuocDto
+            {
+                Id = donThuocEntity.Id,
+                PhieuKhamId = donThuocEntity.PhieuKhamId,
+                NgayKeDon = donThuocEntity.NgayKeDon,
+                GhiChu = donThuocEntity.GhiChu,
+                ChiTiet = chiTietThuoc,
+                TongTienThuoc = chiTietThuoc.Sum(x => x.ThanhTien)
+            };
+        }
+
+        var chiDinhList = phieuKham.ChiDinhDichVus
+            .OrderBy(cd => cd.Id)
+            .Select(cd => new ChiDinhDichVuItemDto
+            {
+                Id = cd.Id,
+                DichVuId = cd.DichVuId,
+                MaDichVu = cd.DichVu.MaDichVu,
+                TenDichVu = cd.DichVu.TenDichVu,
+                LoaiDichVu = cd.DichVu.LoaiDichVu,
+                SoLuong = cd.SoLuong,
+                DonGia = cd.DonGia,
+                ThanhTien = cd.SoLuong * cd.DonGia,
+                TrangThai = cd.TrangThai,
+                KetQua = cd.KetQua,
+                FileKetQua = cd.FileKetQua,
+                NgayChiDinh = cd.NgayChiDinh,
+                NgayCoKetQua = cd.NgayCoKetQua,
+                GhiChu = cd.GhiChu
+            })
+            .ToList();
+
+        HoaDonTomTatPhieuKhamDto? hoaDonDto = null;
+        if (phieuKham.HoaDon is not null)
+        {
+            hoaDonDto = new HoaDonTomTatPhieuKhamDto
+            {
+                Id = phieuKham.HoaDon.Id,
+                MaHoaDon = phieuKham.HoaDon.MaHoaDon,
+                TongTien = phieuKham.HoaDon.TongTien,
+                GiamGia = phieuKham.HoaDon.GiamGia,
+                ThanhTien = phieuKham.HoaDon.ThanhTien ?? (phieuKham.HoaDon.TongTien - phieuKham.HoaDon.GiamGia),
+                TrangThai = phieuKham.HoaDon.TrangThai,
+                NgayLap = phieuKham.HoaDon.NgayLap
+            };
+        }
+
+        return Result<PhieuKhamBenhNhanChiTietDto>.Ok(new PhieuKhamBenhNhanChiTietDto
+        {
+            Id = phieuKham.Id,
+            MaPhieuKham = phieuKham.MaPhieuKham,
+            HoSoBenhAnId = phieuKham.HoSoBenhAnId,
+            MaHoSo = phieuKham.HoSoBenhAn.MaHoSo,
+            PatientCode = phieuKham.HoSoBenhAn.Patient.PatientCode,
+            PatientName = phieuKham.HoSoBenhAn.Patient.FullName,
+            PatientDateOfBirth = phieuKham.HoSoBenhAn.Patient.DateOfBirth,
+            PatientGender = phieuKham.HoSoBenhAn.Patient.Gender,
+            PatientPhone = phieuKham.HoSoBenhAn.Patient.Phone,
+            LichHenId = phieuKham.LichHenId,
+            MaLichHen = phieuKham.LichHen?.MaLichHen,
+            NgayHen = phieuKham.LichHen?.NgayHen,
+            GioBatDau = phieuKham.LichHen?.GioBatDau,
+            GioKetThuc = phieuKham.LichHen?.GioKetThuc,
+            DoctorId = phieuKham.DoctorId,
+            DoctorName = phieuKham.Doctor.FullName,
+            DoctorDegree = phieuKham.Doctor.Degree,
+            SpecialtyName = phieuKham.Doctor.Specialty.Name,
+            NgayKham = phieuKham.NgayKham,
+            TrieuChung = phieuKham.TrieuChung,
+            NhietDo = phieuKham.NhietDo,
+            Mach = phieuKham.Mach,
+            HuyetApTamThu = phieuKham.HuyetApTamThu,
+            HuyetApTamTruong = phieuKham.HuyetApTamTruong,
+            CanNang = phieuKham.CanNang,
+            ChieuCao = phieuKham.ChieuCao,
+            ChanDoan = phieuKham.ChanDoan,
+            KetLuan = phieuKham.KetLuan,
+            LoiDanBacSi = phieuKham.LoiDanBacSi,
+            NgayTaiKham = phieuKham.NgayTaiKham,
+            TrangThai = phieuKham.TrangThai,
+            DonThuoc = donThuocDto,
+            ChiDinhDichVus = chiDinhList,
+            HoaDon = hoaDonDto
+        });
     }
 }

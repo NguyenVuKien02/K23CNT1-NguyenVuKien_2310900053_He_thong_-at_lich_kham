@@ -1,0 +1,276 @@
+@model HoaDonBenhNhanIndexViewModel
+@{
+    ViewData["Title"] = "Hóa đơn của tôi";
+    var ds = Model.DanhSach;
+    var statusFilters = new[]
+    {
+        TrangThaiHoaDon.ChuaThanhToan,
+        TrangThaiHoaDon.DaThanhToan,
+        TrangThaiHoaDon.DaHuy
+    };
+}
+
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Hóa đơn của tôi</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Hóa đơn của tôi</h1>
+        <p class="text-muted mb-0">Tra cứu chi tiết các khoản phí khám bệnh, thuốc và dịch vụ cận lâm sàng.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="BenhNhan" asp-controller="HoSo" asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-file-medical" aria-hidden="true"></i>
+            <span>Hồ sơ sức khỏe</span>
+        </a>
+        <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="Index" class="btn btn-outline-primary">
+            <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+            <span>Lịch hẹn</span>
+        </a>
+    </div>
+</div>
+
+<!-- Bộ lọc trạng thái -->
+<div class="mb-4">
+    <div class="pk-filter-scroll" role="navigation" aria-label="Lọc hóa đơn theo trạng thái">
+        <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="Index"
+           asp-route-tuNgay="@(Model.TuNgay?.ToString("yyyy-MM-dd"))"
+           asp-route-denNgay="@(Model.DenNgay?.ToString("yyyy-MM-dd"))"
+           asp-route-tuKhoa="@Model.TuKhoa"
+           class="pk-filter-pill @(!Model.TrangThai.HasValue ? "is-active" : "")">
+            <span>Tất cả</span>
+            <span class="badge rounded-pill @(!Model.TrangThai.HasValue ? "bg-white text-primary" : "bg-light text-dark")">@Model.TongTatCa</span>
+        </a>
+        @foreach (var status in statusFilters)
+        {
+            var count = Model.DemTheoTrangThai.TryGetValue(status, out var val) ? val : 0;
+            var active = Model.TrangThai == status;
+            <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="Index"
+               asp-route-trangThai="@((int)status)"
+               asp-route-tuNgay="@(Model.TuNgay?.ToString("yyyy-MM-dd"))"
+               asp-route-denNgay="@(Model.DenNgay?.ToString("yyyy-MM-dd"))"
+               asp-route-tuKhoa="@Model.TuKhoa"
+               class="pk-filter-pill @(active ? "is-active" : "")">
+                <span>@EnumDisplayHelper.TenTrangThaiHoaDon(status)</span>
+                <span class="badge rounded-pill @(active ? "bg-white text-primary" : "bg-light text-dark")">@count</span>
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Bộ lọc tìm kiếm -->
+<section class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-area="BenhNhan" asp-controller="HoaDon" asp-action="Index" class="row g-2 align-items-end">
+            @if (Model.TrangThai.HasValue)
+            {
+                <input type="hidden" name="trangThai" value="@((int)Model.TrangThai.Value)" />
+            }
+            <div class="col-12 col-md">
+                <label for="hdTuKhoa" class="form-label small fw-medium mb-1">Tìm kiếm</label>
+                <input type="search" id="hdTuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control"
+                       placeholder="Mã hóa đơn, mã phiếu khám, bác sĩ..." />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="hdTuNgay" class="form-label small fw-medium mb-1">Từ ngày</label>
+                <input type="date" id="hdTuNgay" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="hdDenNgay" class="form-label small fw-medium mb-1">Đến ngày</label>
+                <input type="date" id="hdDenNgay" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-12 col-md-auto d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 flex-md-grow-0">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Tìm kiếm</span>
+                </button>
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span>Đặt lại</span>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</section>
+
+@if (ds.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-receipt fs-1 text-muted opacity-50 d-block mb-3" aria-hidden="true"></i>
+            <h2 class="h5 fw-bold mb-2">Chưa có hóa đơn nào</h2>
+            <p class="text-muted mb-0">
+                @(Model.CoBoLoc
+                    ? "Không tìm thấy hóa đơn phù hợp với điều kiện lọc."
+                    : "Hóa đơn sẽ được tạo tự động sau khi hoàn tất buổi khám.")
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Mobile Cards -->
+    <div class="d-flex flex-column gap-3 d-md-none">
+        @foreach (var item in ds.Items)
+        {
+            <article class="card">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <div class="fw-bold text-primary">@item.MaHoaDon</div>
+                            <div class="small text-muted">@item.NgayLap.ToString("HH:mm dd/MM/yyyy")</div>
+                        </div>
+                        <trang-thai-hoa-don trang-thai="@item.TrangThai"></trang-thai-hoa-don>
+                    </div>
+
+                    <div class="small mb-1">
+                        <span class="text-muted">Phiếu khám:</span>
+                        <strong class="text-dark">@item.MaPhieuKham</strong>
+                    </div>
+                    <div class="small text-muted mb-2">BS. @item.DoctorName • @item.SpecialtyName</div>
+
+                    <div class="p-2 rounded bg-light border d-flex justify-content-between align-items-center mb-3">
+                        <span class="small text-muted">Thành tiền (@item.SoMuc mục):</span>
+                        <span class="fw-bold text-primary">@item.ThanhTien.ToString("N0") đ</span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@item.Id"
+                           class="btn btn-primary btn-sm flex-fill">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                            <span>Chi tiết</span>
+                        </a>
+                        <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="InHoaDon" asp-route-id="@item.Id"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-printer" aria-hidden="true"></i>
+                            <span>In</span>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="card d-none d-md-block">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 pk-price-table">
+                <thead>
+                    <tr>
+                        <th>Mã hóa đơn</th>
+                        <th>Phiếu khám &amp; Bác sĩ</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th class="text-end">Giảm giá</th>
+                        <th class="text-end">Thành tiền</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ds.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-primary">@item.MaHoaDon</div>
+                                <div class="small text-muted">@item.NgayLap.ToString("HH:mm dd/MM/yyyy")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">
+                                    <a asp-area="BenhNhan" asp-controller="HoSo" asp-action="ChiTiet" asp-route-id="@item.PhieuKhamId"
+                                       class="text-decoration-none">@item.MaPhieuKham</a>
+                                    <span class="text-muted fw-normal">• @item.SoMuc mục</span>
+                                </div>
+                                <div class="small text-muted">BS. @item.DoctorName (@item.SpecialtyName)</div>
+                            </td>
+                            <td class="text-end text-nowrap">@item.TongTien.ToString("N0") đ</td>
+                            <td class="text-end text-nowrap text-success">-@item.GiamGia.ToString("N0") đ</td>
+                            <td class="text-end text-nowrap fw-bold text-primary">@item.ThanhTien.ToString("N0") đ</td>
+                            <td>
+                                <trang-thai-hoa-don trang-thai="@item.TrangThai"></trang-thai-hoa-don>
+                                @if (item.TrangThai == TrangThaiHoaDon.DaThanhToan && item.PhuongThucThanhToan.HasValue)
+                                {
+                                    <div class="small text-muted mt-1">@EnumDisplayHelper.TenPhuongThucThanhToan(item.PhuongThucThanhToan)</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@item.Id"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                        <span>Chi tiết</span>
+                                    </a>
+                                    <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="InHoaDon" asp-route-id="@item.Id"
+                                       class="btn btn-secondary btn-sm" title="In hóa đơn">
+                                        <i class="bi bi-printer" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (ds.TotalPages > 1)
+    {
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-4">
+            <div class="small text-muted">
+                Hiển thị @ds.StartItem–@ds.EndItem trên tổng số @ds.TotalCount hóa đơn
+            </div>
+            <nav aria-label="Phân trang hóa đơn">
+                <ul class="pagination mb-0 gap-1">
+                    <li class="page-item @(ds.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-area="BenhNhan"
+                           asp-controller="HoaDon"
+                           asp-action="Index"
+                           asp-route-trangThai="@(Model.TrangThai.HasValue ? (int?)Model.TrangThai.Value : null)"
+                           asp-route-tuNgay="@(Model.TuNgay?.ToString("yyyy-MM-dd"))"
+                           asp-route-denNgay="@(Model.DenNgay?.ToString("yyyy-MM-dd"))"
+                           asp-route-tuKhoa="@Model.TuKhoa"
+                           asp-route-page="@(ds.PageIndex - 1)"
+                           aria-label="Trang trước">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    @for (var i = 1; i <= ds.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == ds.PageIndex ? "active" : "")">
+                            <a class="page-link"
+                               asp-area="BenhNhan"
+                               asp-controller="HoaDon"
+                               asp-action="Index"
+                               asp-route-trangThai="@(Model.TrangThai.HasValue ? (int?)Model.TrangThai.Value : null)"
+                               asp-route-tuNgay="@(Model.TuNgay?.ToString("yyyy-MM-dd"))"
+                               asp-route-denNgay="@(Model.DenNgay?.ToString("yyyy-MM-dd"))"
+                               asp-route-tuKhoa="@Model.TuKhoa"
+                               asp-route-page="@i">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(ds.HasNextPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-area="BenhNhan"
+                           asp-controller="HoaDon"
+                           asp-action="Index"
+                           asp-route-trangThai="@(Model.TrangThai.HasValue ? (int?)Model.TrangThai.Value : null)"
+                           asp-route-tuNgay="@(Model.TuNgay?.ToString("yyyy-MM-dd"))"
+                           asp-route-denNgay="@(Model.DenNgay?.ToString("yyyy-MM-dd"))"
+                           asp-route-tuKhoa="@Model.TuKhoa"
+                           asp-route-page="@(ds.PageIndex + 1)"
+                           aria-label="Trang sau">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+}

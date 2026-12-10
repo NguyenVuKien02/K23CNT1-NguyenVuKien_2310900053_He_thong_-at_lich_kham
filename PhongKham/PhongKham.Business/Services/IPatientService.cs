@@ -26,4 +26,18 @@ public interface IPatientService
     Task<Result> CapNhatBenhNhanAsync(
         BenhNhanUpdateDto dto,
         CancellationToken cancellationToken = default);
+
+    Task<Result<HoSoSucKhoeBenhNhanDto>> LayHoSoSucKhoeBenhNhanAsync(
+        int userId,
+        string? tuKhoa = null,
+        DateOnly? tuNgay = null,
+        DateOnly? denNgay = null,
+        int page = 1,
+        int pageSize = PagedList<PhieuKhamBenhNhanItemDto>.DefaultPageSize,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<PhieuKhamBenhNhanChiTietDto>> LayChiTietPhieuKhamBenhNhanAsync(
+        int phieuKhamId,
+        int userId,
+        CancellationToken cancellationToken = default);
 }

@@ -40,4 +40,14 @@ public interface IHoaDonService
         int hoaDonId,
         string? lyDo = null,
         CancellationToken cancellationToken = default);
+
+    Task<Result<DanhSachHoaDonBenhNhanDto>> LayDanhSachCuaBenhNhanAsync(
+        int userId,
+        HoaDonFilterDto filter,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<HoaDonChiTietDto>> LayChiTietCuaBenhNhanAsync(
+        int hoaDonId,
+        int userId,
+        CancellationToken cancellationToken = default);
 }

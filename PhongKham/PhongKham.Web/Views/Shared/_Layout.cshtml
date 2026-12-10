@@ -57,15 +57,16 @@
                         <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2">
                             @if (isAuthenticated)
                             {
+                                var bellArea = User.IsInRole("Admin") ? "Admin"
+                                    : User.IsInRole("Receptionist") ? "LeTan"
+                                    : User.IsInRole("Doctor") ? "BacSi"
+                                    : "BenhNhan";
+
                                 if (User.IsInRole("Patient"))
                                 {
                                     <a class="btn btn-primary" asp-area="BenhNhan" asp-controller="LichHen" asp-action="DatLich">
                                         <i class="bi bi-calendar-plus" aria-hidden="true"></i>
                                         <span>Đặt lịch khám</span>
-                                    </a>
-                                    <a class="pk-bell-btn" asp-area="BenhNhan" asp-controller="ThongBao" asp-action="Index" aria-label="Thông báo">
-                                        <i class="bi bi-bell fs-5" aria-hidden="true"></i>
-                                        <span class="badge rounded-pill bg-danger pk-bell-badge d-none" id="pkNotificationBadge">0</span>
                                     </a>
                                 }
                                 else if (User.IsInRole("Admin"))
@@ -89,6 +90,11 @@
                                         <span>Cổng bác sĩ</span>
                                     </a>
                                 }
+
+                                <a class="pk-bell-btn" asp-area="@bellArea" asp-controller="ThongBao" asp-action="Index" aria-label="Thông báo" title="Thông báo">
+                                    <i class="bi bi-bell fs-5" aria-hidden="true"></i>
+                                    <span class="badge rounded-pill bg-danger pk-bell-badge d-none" id="pkNotificationBadge">0</span>
+                                </a>
 
                                 <div class="dropdown">
                                     <button class="btn btn-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">

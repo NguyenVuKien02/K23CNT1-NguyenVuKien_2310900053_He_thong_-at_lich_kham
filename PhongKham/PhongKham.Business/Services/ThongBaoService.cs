@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PhongKham.Business.DTOs.ThongBao;
 using PhongKham.Common.Enums;
+using PhongKham.Common.Helpers;
 using PhongKham.Common.Results;
 using PhongKham.Data.Entities;
 using PhongKham.Data.Repositories;
@@ -81,6 +82,79 @@ public class ThongBaoService : IThongBaoService
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<DanhSachThongBaoDto> LayThongBaoPhanTrangAsync(
+        int userId,
+        bool chiChuaDoc = false,
+        int page = 1,
+        int pageSize = PagedList<ThongBaoDto>.DefaultPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedPageSize = pageSize < 1 ? PagedList<ThongBaoDto>.DefaultPageSize : pageSize;
+        var normalizedPage = page < 1 ? 1 : page;
+
+        if (userId <= 0)
+        {
+            return new DanhSachThongBaoDto
+            {
+                DanhSach = PagedList<ThongBaoDto>.Empty(normalizedPageSize)
+            };
+        }
+
+        var baseQuery = _unitOfWork.Repository<ThongBao>().Query()
+            .AsNoTracking()
+            .Where(tb => tb.UserId == userId);
+
+        var tongTatCa = await baseQuery.CountAsync(cancellationToken);
+        var soChuaDoc = await baseQuery.CountAsync(tb => !tb.DaDoc, cancellationToken);
+
+        var query = chiChuaDoc
+            ? baseQuery.Where(tb => !tb.DaDoc)
+            : baseQuery;
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        if (totalCount == 0)
+        {
+            return new DanhSachThongBaoDto
+            {
+                DanhSach = PagedList<ThongBaoDto>.Empty(normalizedPageSize),
+                SoChuaDoc = soChuaDoc,
+                TongTatCa = tongTatCa
+            };
+        }
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)normalizedPageSize);
+        if (normalizedPage > totalPages)
+        {
+            normalizedPage = totalPages;
+        }
+
+        var items = await query
+            .OrderBy(tb => tb.DaDoc)
+            .ThenByDescending(tb => tb.NgayTao)
+            .ThenByDescending(tb => tb.Id)
+            .Skip((normalizedPage - 1) * normalizedPageSize)
+            .Take(normalizedPageSize)
+            .Select(tb => new ThongBaoDto
+            {
+                Id = tb.Id,
+                UserId = tb.UserId,
+                LichHenId = tb.LichHenId,
+                TieuDe = tb.TieuDe,
+                NoiDung = tb.NoiDung,
+                LoaiThongBao = tb.LoaiThongBao,
+                DaDoc = tb.DaDoc,
+                NgayTao = tb.NgayTao
+            })
+            .ToListAsync(cancellationToken);
+
+        return new DanhSachThongBaoDto
+        {
+            DanhSach = new PagedList<ThongBaoDto>(items, totalCount, normalizedPage, normalizedPageSize),
+            SoChuaDoc = soChuaDoc,
+            TongTatCa = tongTatCa
+        };
+    }
+
     public async Task<int> DemChuaDocAsync(
         int userId,
         CancellationToken cancellationToken = default)
@@ -122,6 +196,35 @@ public class ThongBaoService : IThongBaoService
         }
 
         return Result.Ok();
+    }
+
+    public async Task<Result<int>> DanhDauTatCaDaDocAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+        {
+            return Result<int>.Fail("Không xác định được tài khoản người dùng.");
+        }
+
+        var repo = _unitOfWork.Repository<ThongBao>();
+        var unreadList = await repo.Query()
+            .Where(tb => tb.UserId == userId && !tb.DaDoc)
+            .ToListAsync(cancellationToken);
+
+        if (unreadList.Count == 0)
+        {
+            return Result<int>.Ok(0);
+        }
+
+        foreach (var item in unreadList)
+        {
+            item.DaDoc = true;
+            repo.Update(item);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result<int>.Ok(unreadList.Count);
     }
 
     private static string CatChuoi(string value, int maxLength) =>

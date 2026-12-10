@@ -1184,3 +1184,46 @@ textarea.form-control {
         grid-template-columns: 1fr;
     }
 }
+
+/* Interactive 1-5 Star Rating Picker */
+.pk-star-picker {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.pk-star-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pk-star-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    font-size: 1.75rem;
+    color: #CED4DA;
+    cursor: pointer;
+    border-radius: var(--pk-radius);
+    transition: color 0.15s ease, transform 0.12s ease, background-color 0.15s ease;
+}
+
+.pk-star-label:hover,
+.pk-star-label:hover ~ .pk-star-label,
+.pk-star-input:checked ~ .pk-star-label {
+    color: #E6A100;
+}
+
+.pk-star-input:focus-visible + .pk-star-label {
+    outline: 2px solid var(--pk-primary);
+    outline-offset: 2px;
+}
+
+.pk-star-label:hover {
+    transform: scale(1.08);
+    background-color: #FFF8E1;
+}

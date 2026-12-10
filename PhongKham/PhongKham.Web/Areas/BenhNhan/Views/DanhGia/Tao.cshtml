@@ -1,0 +1,138 @@
+@model TaoDanhGiaViewModel
+@{
+    ViewData["Title"] = $"Đánh giá bác sĩ - {Model.MaLichHen}";
+    var starLabels = new Dictionary<int, string>
+    {
+        [1] = "Rất không hài lòng",
+        [2] = "Chưa hài lòng",
+        [3] = "Bình thường",
+        [4] = "Hài lòng",
+        [5] = "Rất hài lòng"
+    };
+}
+
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+        <li class="breadcrumb-item"><a asp-area="BenhNhan" asp-controller="LichHen" asp-action="Index" class="text-decoration-none">Lịch hẹn của tôi</a></li>
+        <li class="breadcrumb-item"><a asp-area="BenhNhan" asp-controller="LichHen" asp-action="ChiTiet" asp-route-id="@Model.LichHenId" class="text-decoration-none">@Model.MaLichHen</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Đánh giá bác sĩ</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h1 class="h4 fw-bold mb-0">Đánh giá bác sĩ</h1>
+                <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="ChiTiet" asp-route-id="@Model.LichHenId"
+                   class="btn btn-secondary btn-sm">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <span>Quay lại</span>
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <!-- Thông tin buổi khám -->
+                <div class="p-3 rounded bg-light border mb-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                    <div>
+                        <div class="small text-muted mb-1">
+                            Lịch hẹn <strong class="text-primary">@Model.MaLichHen</strong>
+                            • @EnumDisplayHelper.TenThuTrongTuan(Model.NgayHen.DayOfWeek), @Model.NgayHen.ToString("dd/MM/yyyy")
+                            (@Model.GioBatDau.ToString("HH:mm")–@Model.GioKetThuc.ToString("HH:mm"))
+                        </div>
+                        <div class="fw-bold fs-5 text-dark">@Model.DoctorDisplayName</div>
+                        <div class="small text-muted">Chuyên khoa @Model.SpecialtyName</div>
+                    </div>
+                    <span class="badge rounded-pill pk-status-hoan-thanh pk-status-badge align-self-start align-self-sm-center">
+                        Đã hoàn thành
+                    </span>
+                </div>
+
+                <form method="post" asp-area="BenhNhan" asp-controller="DanhGia" asp-action="Tao" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="LichHenId" />
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3" role="alert"></div>
+                    }
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold d-block mb-2">
+                            @Html.DisplayNameFor(m => m.SoSao) <span class="text-danger">*</span>
+                        </label>
+
+                        <div class="pk-star-picker" role="radiogroup" aria-label="Chọn số sao từ 1 đến 5">
+                            @for (var star = 5; star >= 1; star--)
+                            {
+                                var inputId = $"pkStar_{star}";
+                                var checkedAttr = Model.SoSao == star ? "checked" : null;
+                                <input type="radio"
+                                       id="@inputId"
+                                       name="SoSao"
+                                       value="@star"
+                                       checked="@checkedAttr"
+                                       class="pk-star-input" />
+                                <label for="@inputId" class="pk-star-label" title="@star sao - @starLabels[star]" aria-label="@star sao - @starLabels[star]">
+                                    <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                </label>
+                            }
+                        </div>
+                        <div class="small text-muted mt-2" id="pkStarDescription">
+                            @(Model.SoSao is >= 1 and <= 5
+                                ? $"{Model.SoSao} sao — {starLabels[Model.SoSao.Value]}"
+                                : "Chạm vào biểu tượng ngôi sao để chọn mức đánh giá (1 đến 5 sao).")
+                        </div>
+                        <span asp-validation-for="SoSao" class="text-danger small d-block mt-1"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="NhanXet" class="form-label fw-semibold"></label>
+                        <textarea asp-for="NhanXet"
+                                  class="form-control"
+                                  rows="4"
+                                  maxlength="1000"
+                                  placeholder="Chia sẻ cảm nhận của bạn về thái độ phục vụ, chuyên môn bác sĩ hoặc quy trình thăm khám..."></textarea>
+                        <div class="form-text">Tối đa 1000 ký tự. Mỗi lịch hẹn chỉ được gửi đánh giá một lần.</div>
+                        <span asp-validation-for="NhanXet" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
+                        <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="ChiTiet" asp-route-id="@Model.LichHenId"
+                           class="btn btn-secondary">
+                            Hủy bỏ
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send" aria-hidden="true"></i>
+                            <span>Gửi đánh giá</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var labels = {
+                '1': '1 sao — Rất không hài lòng',
+                '2': '2 sao — Chưa hài lòng',
+                '3': '3 sao — Bình thường',
+                '4': '4 sao — Hài lòng',
+                '5': '5 sao — Rất hài lòng'
+            };
+            var desc = document.getElementById('pkStarDescription');
+            if (!desc) return;
+            document.querySelectorAll('.pk-star-input').forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    if (radio.checked && labels[radio.value]) {
+                        desc.textContent = labels[radio.value];
+                    }
+                });
+            });
+        })();
+    </script>
+}

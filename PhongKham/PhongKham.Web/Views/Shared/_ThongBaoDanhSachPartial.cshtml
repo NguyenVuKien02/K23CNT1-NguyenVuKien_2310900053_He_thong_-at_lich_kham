@@ -1,0 +1,196 @@
+@using PhongKham.Common.Enums
+@model PhongKham.Web.ViewModels.Shared.ThongBaoIndexViewModel
+@{
+    var ds = Model.DanhSach;
+
+    (string Icon, string BadgeClass, string Label) GetTypeInfo(LoaiThongBao loai) => loai switch
+    {
+        LoaiThongBao.NhacLich => ("bi-alarm", "text-bg-warning text-dark", "Nhắc lịch"),
+        LoaiThongBao.XacNhan => ("bi-check-circle", "text-bg-success", "Xác nhận"),
+        LoaiThongBao.Huy => ("bi-x-circle", "text-bg-danger", "Hủy lịch"),
+        _ => ("bi-info-circle", "pk-badge-soft", "Hệ thống")
+    };
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Thông báo của bạn</h2>
+        <p class="text-muted small mb-0">
+            Hiện có <strong class="text-primary">@Model.SoChuaDoc</strong> thông báo chưa đọc trên tổng số <strong>@Model.TongTatCa</strong> thông báo.
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.SoChuaDoc > 0)
+        {
+            <form method="post"
+                  asp-area="@Model.AreaName"
+                  asp-controller="ThongBao"
+                  asp-action="DanhDauTatCaDaDoc"
+                  class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="chiChuaDoc" value="@(Model.ChiChuaDoc ? "true" : "false")" />
+                <input type="hidden" name="page" value="@ds.PageIndex" />
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check2-all" aria-hidden="true"></i>
+                    <span>Đánh dấu tất cả đã đọc</span>
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+<!-- Bộ lọc Tất cả / Chưa đọc -->
+<div class="mb-4">
+    <div class="pk-filter-scroll" role="navigation" aria-label="Lọc thông báo">
+        <a asp-area="@Model.AreaName" asp-controller="ThongBao" asp-action="Index" asp-route-chiChuaDoc="false"
+           class="pk-filter-pill @(!Model.ChiChuaDoc ? "is-active" : "")">
+            <span>Tất cả</span>
+            <span class="badge rounded-pill @(!Model.ChiChuaDoc ? "bg-white text-primary" : "bg-light text-dark")">@Model.TongTatCa</span>
+        </a>
+        <a asp-area="@Model.AreaName" asp-controller="ThongBao" asp-action="Index" asp-route-chiChuaDoc="true"
+           class="pk-filter-pill @(Model.ChiChuaDoc ? "is-active" : "")">
+            <span>Chưa đọc</span>
+            <span class="badge rounded-pill @(Model.ChiChuaDoc ? "bg-white text-primary" : "bg-danger text-white")">@Model.SoChuaDoc</span>
+        </a>
+    </div>
+</div>
+
+@if (ds.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-bell-slash fs-1 text-muted opacity-50 d-block mb-3" aria-hidden="true"></i>
+            <h3 class="h5 fw-bold mb-2">
+                @(Model.ChiChuaDoc ? "Không còn thông báo chưa đọc" : "Chưa có thông báo nào")
+            </h3>
+            <p class="text-muted mb-0">
+                @(Model.ChiChuaDoc
+                    ? "Bạn đã xem hết tất cả các thông báo mới."
+                    : "Các thông báo về lịch hẹn, kết quả dịch vụ và hóa đơn sẽ xuất hiện tại đây.")
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in ds.Items)
+        {
+            var typeInfo = GetTypeInfo(item.LoaiThongBao);
+            <article class="card @(item.DaDoc ? "opacity-75" : "border-primary border-opacity-50")">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+                        <div class="flex-grow-1">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <span class="badge rounded-pill @typeInfo.BadgeClass">
+                                    <i class="bi @typeInfo.Icon me-1" aria-hidden="true"></i>@typeInfo.Label
+                                </span>
+                                @if (!item.DaDoc)
+                                {
+                                    <span class="badge rounded-pill text-bg-primary">Mới</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-light border text-muted">Đã đọc</span>
+                                }
+                                <time class="small text-muted" datetime="@item.NgayTao.ToString("O")">
+                                    @item.NgayTao.ToString("HH:mm dd/MM/yyyy")
+                                </time>
+                            </div>
+
+                            <h3 class="h6 @(item.DaDoc ? "fw-semibold" : "fw-bold") text-dark mb-1">@item.TieuDe</h3>
+                            @if (!string.IsNullOrWhiteSpace(item.NoiDung))
+                            {
+                                <p class="small text-muted mb-0" style="white-space: pre-line;">@item.NoiDung</p>
+                            }
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                            @if (Model.HoTroMoLichHen && item.LichHenId.HasValue)
+                            {
+                                <form method="post"
+                                      asp-area="@Model.AreaName"
+                                      asp-controller="ThongBao"
+                                      asp-action="DocVaMoLichHen"
+                                      class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="lichHenId" value="@item.LichHenId.Value" />
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                                        <span>Xem lịch hẹn</span>
+                                    </button>
+                                </form>
+                            }
+
+                            @if (!item.DaDoc)
+                            {
+                                <form method="post"
+                                      asp-area="@Model.AreaName"
+                                      asp-controller="ThongBao"
+                                      asp-action="DanhDauDaDoc"
+                                      class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="chiChuaDoc" value="@(Model.ChiChuaDoc ? "true" : "false")" />
+                                    <input type="hidden" name="page" value="@ds.PageIndex" />
+                                    <button type="submit" class="btn btn-secondary btn-sm">
+                                        <i class="bi bi-check2" aria-hidden="true"></i>
+                                        <span>Đánh dấu đã đọc</span>
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+
+    @if (ds.TotalPages > 1)
+    {
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-4">
+            <div class="small text-muted">
+                Hiển thị @ds.StartItem–@ds.EndItem trên tổng số @ds.TotalCount thông báo
+            </div>
+            <nav aria-label="Phân trang thông báo">
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <li class="page-item @(ds.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-area="@Model.AreaName"
+                           asp-controller="ThongBao"
+                           asp-action="Index"
+                           asp-route-chiChuaDoc="@Model.ChiChuaDoc"
+                           asp-route-page="@(ds.PageIndex - 1)"
+                           aria-label="Trang trước">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                    @for (var i = 1; i <= ds.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == ds.PageIndex ? "active" : "")">
+                            <a class="page-link"
+                               asp-area="@Model.AreaName"
+                               asp-controller="ThongBao"
+                               asp-action="Index"
+                               asp-route-chiChuaDoc="@Model.ChiChuaDoc"
+                               asp-route-page="@i">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(ds.HasNextPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-area="@Model.AreaName"
+                           asp-controller="ThongBao"
+                           asp-action="Index"
+                           asp-route-chiChuaDoc="@Model.ChiChuaDoc"
+                           asp-route-page="@(ds.PageIndex + 1)"
+                           aria-label="Trang sau">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+}

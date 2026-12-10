@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IPatientService, PatientService>();
         services.AddScoped<IPhieuKhamService, PhieuKhamService>();
         services.AddScoped<IHoaDonService, HoaDonService>();
+        services.AddScoped<IDanhGiaService, DanhGiaService>();
         services.AddScoped<DbSeeder>();
 
         return services;

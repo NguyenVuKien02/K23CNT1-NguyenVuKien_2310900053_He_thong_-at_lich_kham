@@ -54,6 +54,14 @@ public class LichHenChiTietViewModel
 
     public bool CoDanhGia { get; set; }
 
+    public int? DanhGiaSoSao { get; set; }
+
+    public string? DanhGiaNhanXet { get; set; }
+
+    public DateTime? DanhGiaNgayDanhGia { get; set; }
+
+    public bool DanhGiaHienThi { get; set; }
+
     public bool CoTheHuy { get; set; }
 
     public bool CoTheDoiLich { get; set; }

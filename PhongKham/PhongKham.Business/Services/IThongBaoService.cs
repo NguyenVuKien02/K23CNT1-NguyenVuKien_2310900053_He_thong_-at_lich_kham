@@ -1,5 +1,6 @@
 using PhongKham.Business.DTOs.ThongBao;
 using PhongKham.Common.Enums;
+using PhongKham.Common.Helpers;
 using PhongKham.Common.Results;
 
 namespace PhongKham.Business.Services;
@@ -18,12 +19,23 @@ public interface IThongBaoService
         int userId,
         CancellationToken cancellationToken = default);
 
+    Task<DanhSachThongBaoDto> LayThongBaoPhanTrangAsync(
+        int userId,
+        bool chiChuaDoc = false,
+        int page = 1,
+        int pageSize = PagedList<ThongBaoDto>.DefaultPageSize,
+        CancellationToken cancellationToken = default);
+
     Task<int> DemChuaDocAsync(
         int userId,
         CancellationToken cancellationToken = default);
 
     Task<Result> DanhDauDaDocAsync(
         int thongBaoId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<int>> DanhDauTatCaDaDocAsync(
         int userId,
         CancellationToken cancellationToken = default);
 }

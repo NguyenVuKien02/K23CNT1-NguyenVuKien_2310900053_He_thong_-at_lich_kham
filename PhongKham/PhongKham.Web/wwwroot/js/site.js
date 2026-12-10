@@ -208,10 +208,59 @@
         });
     }
 
+    // Notification unread count badge across all layouts
+    function initNotificationBell() {
+        var badge = document.getElementById('pkNotificationBadge');
+        if (!badge) {
+            return;
+        }
+
+        function refreshCount() {
+            fetch('/ThongBao/SoChuaDoc', {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        return null;
+                    }
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (!data || data.success !== true) {
+                        return;
+                    }
+                    var count = Number(data.count) || 0;
+                    if (count > 0) {
+                        badge.textContent = count > 99 ? '99+' : String(count);
+                        badge.classList.remove('d-none');
+                    } else {
+                        badge.textContent = '0';
+                        badge.classList.add('d-none');
+                    }
+                })
+                .catch(function () {
+                    // Ignore transient network errors for background badge refresh
+                });
+        }
+
+        refreshCount();
+        window.setInterval(function () {
+            if (!document.hidden) {
+                refreshCount();
+            }
+        }, 60000);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initToasts();
         initStaffSidebar();
         initConfirmModal();
         initQuickSearchSuggestions();
+        initNotificationBell();
     });
 })();

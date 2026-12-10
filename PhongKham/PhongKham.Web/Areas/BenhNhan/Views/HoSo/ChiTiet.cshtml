@@ -1,0 +1,417 @@
+@model PhieuKhamBenhNhanChiTietViewModel
+@{
+    ViewData["Title"] = $"Chi tiết phiếu khám {Model.MaPhieuKham}";
+
+    bool IsSafeLink(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+        var trimmed = path.Trim();
+        return trimmed.StartsWith("/", StringComparison.Ordinal) ||
+               trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+               trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+        <li class="breadcrumb-item"><a asp-area="BenhNhan" asp-controller="HoSo" asp-action="Index" class="text-decoration-none">Hồ sơ sức khỏe</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.MaPhieuKham</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h1 class="h3 fw-bold mb-0">Phiếu khám @Model.MaPhieuKham</h1>
+            <span class="badge rounded-pill @(Model.TrangThai == TrangThaiPhieuKham.HoanThanh ? "pk-status-hoan-thanh" : "pk-status-dang-kham") pk-status-badge">
+                @EnumDisplayHelper.TenTrangThaiPhieuKham(Model.TrangThai)
+            </span>
+        </div>
+        <div class="small text-muted">
+            Hồ sơ: <strong class="text-dark">@Model.MaHoSo</strong>
+            • Ngày khám: <strong class="text-dark">@Model.NgayKham.ToString("HH:mm dd/MM/yyyy")</strong>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-area="BenhNhan" asp-controller="HoSo" asp-action="Index" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Quay lại hồ sơ</span>
+        </a>
+        @if (Model.LichHenId.HasValue)
+        {
+            <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="ChiTiet" asp-route-id="@Model.LichHenId.Value"
+               class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                <span>Lịch hẹn @Model.MaLichHen</span>
+            </a>
+        }
+        @if (Model.HoaDon is not null)
+        {
+            <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@Model.HoaDon.Id"
+               class="btn btn-primary btn-sm">
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+                <span>Hóa đơn @Model.HoaDon.MaHoaDon</span>
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Cột trái: Thông tin khám, đơn thuốc, kết quả dịch vụ -->
+    <div class="col-12 col-lg-8">
+        <!-- Thông tin khám & sinh hiệu -->
+        <section class="card mb-4">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-clipboard2-pulse text-primary" aria-hidden="true"></i>
+                    <span>Kết quả khám lâm sàng</span>
+                </h2>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 rounded bg-light border h-100">
+                            <div class="small text-muted mb-1">Bác sĩ phụ trách</div>
+                            <div class="fw-bold text-dark">
+                                <a href="/bac-si/@Model.DoctorId" class="text-decoration-none">@Model.DoctorDisplayName</a>
+                            </div>
+                            <div class="small text-muted">@Model.SpecialtyName</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="p-3 rounded bg-light border h-100">
+                            <div class="small text-muted mb-1">Thời gian khám</div>
+                            <div class="fw-bold text-dark">@Model.NgayKham.ToString("HH:mm dd/MM/yyyy")</div>
+                            @if (Model.NgayHen.HasValue && Model.GioBatDau.HasValue && Model.GioKetThuc.HasValue)
+                            {
+                                <div class="small text-muted">
+                                    Lịch hẹn: @Model.GioBatDau.Value.ToString("HH:mm")–@Model.GioKetThuc.Value.ToString("HH:mm") (@Model.NgayHen.Value.ToString("dd/MM/yyyy"))
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chỉ số sinh hiệu -->
+                <div class="p-3 rounded bg-light border mb-4">
+                    <h3 class="h6 fw-bold text-primary mb-3">
+                        <i class="bi bi-activity me-1" aria-hidden="true"></i>Chỉ số sinh hiệu
+                    </h3>
+                    <div class="row g-3 small text-center">
+                        <div class="col-6 col-sm-4 col-md-2">
+                            <div class="p-2 rounded bg-white border h-100">
+                                <div class="text-muted mb-1">Nhiệt độ</div>
+                                <div class="fw-bold text-dark">@(Model.NhietDo.HasValue ? $"{Model.NhietDo:0.0} °C" : "—")</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-2">
+                            <div class="p-2 rounded bg-white border h-100">
+                                <div class="text-muted mb-1">Mạch</div>
+                                <div class="fw-bold text-dark">@(Model.Mach.HasValue ? $"{Model.Mach} l/p" : "—")</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-4">
+                            <div class="p-2 rounded bg-white border h-100">
+                                <div class="text-muted mb-1">Huyết áp</div>
+                                <div class="fw-bold text-dark">
+                                    @(Model.HuyetApTamThu.HasValue && Model.HuyetApTamTruong.HasValue
+                                        ? $"{Model.HuyetApTamThu}/{Model.HuyetApTamTruong} mmHg"
+                                        : "—")
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-6 col-md-2">
+                            <div class="p-2 rounded bg-white border h-100">
+                                <div class="text-muted mb-1">Cân nặng</div>
+                                <div class="fw-bold text-dark">@(Model.CanNang.HasValue ? $"{Model.CanNang:0.#} kg" : "—")</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-6 col-md-2">
+                            <div class="p-2 rounded bg-white border h-100">
+                                <div class="text-muted mb-1">Chiều cao</div>
+                                <div class="fw-bold text-dark">@(Model.ChieuCao.HasValue ? $"{Model.ChieuCao:0.#} cm" : "—")</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column gap-3">
+                    <div>
+                        <div class="small fw-semibold text-muted mb-1">Triệu chứng</div>
+                        <div class="p-3 rounded border bg-white text-dark" style="white-space: pre-line;">
+                            @(string.IsNullOrWhiteSpace(Model.TrieuChung) ? "Không ghi nhận." : Model.TrieuChung)
+                        </div>
+                    </div>
+                    <div>
+                        <div class="small fw-semibold text-muted mb-1">Chẩn đoán</div>
+                        <div class="p-3 rounded border bg-white fw-semibold text-dark" style="white-space: pre-line;">
+                            @(string.IsNullOrWhiteSpace(Model.ChanDoan) ? "Đang cập nhật." : Model.ChanDoan)
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.KetLuan))
+                    {
+                        <div>
+                            <div class="small fw-semibold text-muted mb-1">Kết luận</div>
+                            <div class="p-3 rounded border bg-white text-dark" style="white-space: pre-line;">@Model.KetLuan</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.LoiDanBacSi))
+                    {
+                        <div>
+                            <div class="small fw-semibold text-muted mb-1">Lời dặn của bác sĩ</div>
+                            <div class="p-3 rounded border border-primary-subtle bg-light text-dark" style="white-space: pre-line;">@Model.LoiDanBacSi</div>
+                        </div>
+                    }
+                    @if (Model.NgayTaiKham.HasValue)
+                    {
+                        <div class="alert alert-info mb-0 py-2">
+                            <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
+                            Lịch hẹn tái khám đề xuất: <strong>@Model.NgayTaiKham.Value.ToString("dd/MM/yyyy")</strong>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Đơn thuốc -->
+        <section class="card mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-capsule text-primary" aria-hidden="true"></i>
+                    <span>Đơn thuốc</span>
+                </h2>
+                @if (Model.DonThuoc is not null)
+                {
+                    <span class="small text-muted">Kê ngày @Model.DonThuoc.NgayKeDon.ToString("dd/MM/yyyy HH:mm")</span>
+                }
+            </div>
+            <div class="card-body p-4">
+                @if (Model.DonThuoc is null || Model.DonThuoc.ChiTiet.Count == 0)
+                {
+                    <p class="text-muted mb-0">Không có đơn thuốc trong phiếu khám này.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0 pk-price-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 48px;">STT</th>
+                                    <th>Tên thuốc</th>
+                                    <th class="text-center">SL</th>
+                                    <th>Liều dùng &amp; Cách dùng</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var i = 0; i < Model.DonThuoc.ChiTiet.Count; i++)
+                                {
+                                    var ct = Model.DonThuoc.ChiTiet[i];
+                                    <tr>
+                                        <td class="text-center text-muted">@(i + 1)</td>
+                                        <td>
+                                            <div class="fw-semibold text-dark">@ct.MedicineName</div>
+                                            @if (!string.IsNullOrWhiteSpace(ct.ActiveIngredient))
+                                            {
+                                                <div class="small text-muted">Hoạt chất: @ct.ActiveIngredient</div>
+                                            }
+                                            <div class="small text-muted">Đơn giá: @ct.DonGia.ToString("N0") đ / @ct.Unit</div>
+                                        </td>
+                                        <td class="text-center text-nowrap">@ct.SoLuong @ct.Unit</td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(ct.LieuDung))
+                                            {
+                                                <div class="small"><strong>Liều dùng:</strong> @ct.LieuDung</div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(ct.CachDung))
+                                            {
+                                                <div class="small"><strong>Cách dùng:</strong> @ct.CachDung</div>
+                                            }
+                                            @if (ct.SoNgayDung.HasValue)
+                                            {
+                                                <div class="small text-muted">Số ngày dùng: @ct.SoNgayDung ngày</div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(ct.GhiChu))
+                                            {
+                                                <div class="small text-muted fst-italic">Ghi chú: @ct.GhiChu</div>
+                                            }
+                                        </td>
+                                        <td class="text-end fw-semibold text-nowrap">@ct.ThanhTien.ToString("N0") đ</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <td colspan="4" class="text-end fw-bold">Tổng tiền thuốc:</td>
+                                    <td class="text-end fw-bold text-primary">@Model.DonThuoc.TongTienThuoc.ToString("N0") đ</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.DonThuoc.GhiChu))
+                    {
+                        <div class="mt-3 p-3 rounded bg-light border small">
+                            <strong>Lưu ý đơn thuốc:</strong> @Model.DonThuoc.GhiChu
+                        </div>
+                    }
+                }
+            </div>
+        </section>
+
+        <!-- Chỉ định & kết quả dịch vụ -->
+        <section class="card">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-heart-pulse text-primary" aria-hidden="true"></i>
+                    <span>Chỉ định &amp; Kết quả dịch vụ</span>
+                </h2>
+                <span class="small text-muted">@Model.ChiDinhDichVus.Count chỉ định</span>
+            </div>
+            <div class="card-body p-4">
+                @if (Model.ChiDinhDichVus.Count == 0)
+                {
+                    <p class="text-muted mb-0">Không có chỉ định dịch vụ cận lâm sàng nào.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var cd in Model.ChiDinhDichVus)
+                        {
+                            <article class="p-3 rounded border bg-white">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                    <div>
+                                        <div class="fw-bold text-dark">
+                                            @cd.TenDichVu
+                                            <span class="badge rounded-pill text-bg-light border text-dark ms-1">@cd.MaDichVu</span>
+                                        </div>
+                                        <div class="small text-muted">
+                                            @EnumDisplayHelper.TenLoaiDichVu(cd.LoaiDichVu)
+                                            • SL: @cd.SoLuong
+                                            • Thành tiền: <strong class="text-dark">@cd.ThanhTien.ToString("N0") đ</strong>
+                                        </div>
+                                    </div>
+                                    <span class="badge rounded-pill @(cd.TrangThai == TrangThaiChiDinh.DaCoKetQua ? "pk-status-hoan-thanh" : "pk-status-cho-xac-nhan") pk-status-badge">
+                                        @EnumDisplayHelper.TenTrangThaiChiDinh(cd.TrangThai)
+                                    </span>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(cd.GhiChu))
+                                {
+                                    <div class="small text-muted mb-2">Ghi chú chỉ định: @cd.GhiChu</div>
+                                }
+
+                                @if (cd.TrangThai == TrangThaiChiDinh.DaCoKetQua)
+                                {
+                                    <div class="p-3 rounded bg-light border mt-2">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                            <span class="small fw-bold text-success">
+                                                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Kết quả thực hiện
+                                            </span>
+                                            @if (cd.NgayCoKetQua.HasValue)
+                                            {
+                                                <span class="small text-muted">@cd.NgayCoKetQua.Value.ToString("HH:mm dd/MM/yyyy")</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(cd.KetQua))
+                                        {
+                                            <div class="small text-dark" style="white-space: pre-line;">@cd.KetQua</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(cd.FileKetQua))
+                                        {
+                                            <div class="mt-2 small">
+                                                @if (IsSafeLink(cd.FileKetQua))
+                                                {
+                                                    <a href="@cd.FileKetQua" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
+                                                        <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
+                                                        <span>Xem tệp kết quả</span>
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Tệp đính kèm: <code>@cd.FileKetQua</code></span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="small text-muted fst-italic">Đang chờ cập nhật kết quả từ phòng chuyên môn.</div>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <!-- Cột phải: Thông tin bệnh nhân & Hóa đơn tóm tắt -->
+    <div class="col-12 col-lg-4">
+        <aside class="d-flex flex-column gap-4 pk-sticky-sidebar">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h6 fw-bold mb-0">Thông tin bệnh nhân</h2>
+                </div>
+                <div class="card-body p-3 small">
+                    <dl class="row g-2 mb-0">
+                        <dt class="col-5 text-muted">Họ tên</dt>
+                        <dd class="col-7 fw-semibold text-dark">@Model.PatientName</dd>
+
+                        <dt class="col-5 text-muted">Mã BN</dt>
+                        <dd class="col-7 fw-bold text-primary">@Model.PatientCode</dd>
+
+                        <dt class="col-5 text-muted">Mã hồ sơ</dt>
+                        <dd class="col-7 fw-bold">@Model.MaHoSo</dd>
+
+                        <dt class="col-5 text-muted">Ngày sinh</dt>
+                        <dd class="col-7">@(Model.PatientDateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</dd>
+
+                        <dt class="col-5 text-muted">Giới tính</dt>
+                        <dd class="col-7">@EnumDisplayHelper.TenGioiTinh(Model.PatientGender)</dd>
+
+                        <dt class="col-5 text-muted">Số ĐT</dt>
+                        <dd class="col-7 mb-0">@(Model.PatientPhone ?? "—")</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h6 fw-bold mb-0">Hóa đơn liên quan</h2>
+                </div>
+                <div class="card-body p-3">
+                    @if (Model.HoaDon is null)
+                    {
+                        <p class="small text-muted mb-0">Phiếu khám này chưa được lập hóa đơn.</p>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-primary">@Model.HoaDon.MaHoaDon</span>
+                            <trang-thai-hoa-don trang-thai="@Model.HoaDon.TrangThai"></trang-thai-hoa-don>
+                        </div>
+                        <dl class="row g-1 small mb-3">
+                            <dt class="col-6 text-muted">Tổng tiền</dt>
+                            <dd class="col-6 text-end">@Model.HoaDon.TongTien.ToString("N0") đ</dd>
+                            <dt class="col-6 text-muted">Giảm giá</dt>
+                            <dd class="col-6 text-end text-success">-@Model.HoaDon.GiamGia.ToString("N0") đ</dd>
+                            <dt class="col-6 fw-bold">Thành tiền</dt>
+                            <dd class="col-6 text-end fw-bold text-primary">@Model.HoaDon.ThanhTien.ToString("N0") đ</dd>
+                        </dl>
+                        <a asp-area="BenhNhan" asp-controller="HoaDon" asp-action="ChiTiet" asp-route-id="@Model.HoaDon.Id"
+                           class="btn btn-outline-primary w-100 btn-sm">
+                            <i class="bi bi-receipt" aria-hidden="true"></i>
+                            <span>Xem chi tiết hóa đơn</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>

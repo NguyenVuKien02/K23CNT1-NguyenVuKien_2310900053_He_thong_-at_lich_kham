@@ -12,7 +12,7 @@
         _ => "Nhân viên"
     };
 
-    var notificationController = area is "LeTan" or "BacSi" ? "ThongBao" : string.Empty;
+    var notificationController = area is "LeTan" or "BacSi" or "Admin" ? "ThongBao" : string.Empty;
 
     string IsActive(string targetController) =>
         string.Equals(controller, targetController, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;

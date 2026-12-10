@@ -114,7 +114,7 @@ else if (!string.IsNullOrWhiteSpace(Model.LyDoKhongTheHuy))
         </section>
 
         <!-- Lịch sử thay đổi trạng thái -->
-        <section class="card">
+        <section class="card mb-4">
             <div class="card-body p-4">
                 <h2 class="h5 fw-bold mb-4 d-flex align-items-center gap-2">
                     <i class="bi bi-clock-history text-primary" aria-hidden="true"></i>
@@ -156,6 +156,55 @@ else if (!string.IsNullOrWhiteSpace(Model.LyDoKhongTheHuy))
                 }
             </div>
         </section>
+
+        @if (Model.CoDanhGia && Model.DanhGiaSoSao.HasValue)
+        {
+            <section class="card">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-star-fill text-warning" aria-hidden="true"></i>
+                            <span>Đánh giá của bạn</span>
+                        </h2>
+                        @if (Model.DanhGiaNgayDanhGia.HasValue)
+                        {
+                            <span class="small text-muted">@Model.DanhGiaNgayDanhGia.Value.ToString("HH:mm dd/MM/yyyy")</span>
+                        }
+                    </div>
+
+                    <div class="pk-rating-stars mb-2" aria-label="@Model.DanhGiaSoSao trên 5 sao">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            if (i <= Model.DanhGiaSoSao.Value)
+                            {
+                                <i class="bi bi-star-fill" aria-hidden="true"></i>
+                            }
+                            else
+                            {
+                                <i class="bi bi-star text-secondary opacity-50" aria-hidden="true"></i>
+                            }
+                        }
+                        <span class="ms-2 fw-semibold text-dark">@Model.DanhGiaSoSao/5 sao</span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.DanhGiaNhanXet))
+                    {
+                        <p class="mb-2 text-dark" style="white-space: pre-line;">@Model.DanhGiaNhanXet</p>
+                    }
+                    else
+                    {
+                        <p class="mb-2 text-muted fst-italic small">Bạn không để lại nhận xét bằng văn bản.</p>
+                    }
+
+                    @if (!Model.DanhGiaHienThi)
+                    {
+                        <div class="small text-muted">
+                            <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Đánh giá này đang được quản trị viên ẩn khỏi trang công khai.
+                        </div>
+                    }
+                </div>
+            </section>
+        }
     </div>
 
     <!-- Cột phải: Thao tác -->
@@ -165,6 +214,24 @@ else if (!string.IsNullOrWhiteSpace(Model.LyDoKhongTheHuy))
                 <h2 class="h5 fw-bold mb-3">Thao tác nhanh</h2>
 
                 <div class="d-grid gap-2">
+                    @if (Model.CoPhieuKham && Model.PhieuKhamId.HasValue)
+                    {
+                        <a asp-area="BenhNhan" asp-controller="HoSo" asp-action="ChiTiet" asp-route-id="@Model.PhieuKhamId.Value"
+                           class="btn btn-primary">
+                            <i class="bi bi-file-medical" aria-hidden="true"></i>
+                            <span>Xem phiếu khám &amp; kết quả</span>
+                        </a>
+                    }
+
+                    @if (Model.TrangThai == TrangThaiLichHen.HoanThanh && !Model.CoDanhGia)
+                    {
+                        <a asp-area="BenhNhan" asp-controller="DanhGia" asp-action="Tao" asp-route-lichHenId="@Model.Id"
+                           class="btn btn-warning text-dark">
+                            <i class="bi bi-star-fill" aria-hidden="true"></i>
+                            <span>Đánh giá bác sĩ</span>
+                        </a>
+                    }
+
                     @if (Model.CoTheDoiLich)
                     {
                         <a asp-area="BenhNhan" asp-controller="LichHen" asp-action="DoiLich" asp-route-id="@Model.Id"

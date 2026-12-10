@@ -1,0 +1,209 @@
+@model DanhGiaAdminIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý đánh giá bác sĩ";
+    var ds = Model.DanhSach;
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Kiểm duyệt đánh giá bác sĩ</h2>
+        <p class="text-muted small mb-0">
+            Ẩn hoặc hiển thị các đánh giá của bệnh nhân. Chỉ các đánh giá đang hiển thị mới được tính vào điểm trung bình trên trang bác sĩ.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 small">
+        <span class="badge rounded-pill text-bg-light border text-dark px-3 py-2">Tổng: @Model.TongTatCa</span>
+        <span class="badge rounded-pill text-bg-success px-3 py-2">Hiển thị: @Model.TongHienThi</span>
+        <span class="badge rounded-pill text-bg-secondary px-3 py-2">Đang ẩn: @Model.TongAn</span>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-area="Admin" asp-controller="DanhGia" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-12 col-lg">
+                <label for="dgTuKhoa" class="form-label small fw-medium mb-1">Tìm kiếm</label>
+                <input type="search" id="dgTuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control"
+                       placeholder="Mã lịch hẹn, tên bệnh nhân, bác sĩ, nhận xét..." />
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label for="dgDoctor" class="form-label small fw-medium mb-1">Bác sĩ</label>
+                <select id="dgDoctor" name="doctorId" asp-items="Model.BacSiOptions" class="form-select">
+                    <option value="">Tất cả bác sĩ</option>
+                </select>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-2">
+                <label for="dgSao" class="form-label small fw-medium mb-1">Số sao</label>
+                <select id="dgSao" name="soSao" class="form-select">
+                    <option value="">Tất cả</option>
+                    @for (var s = 5; s >= 1; s--)
+                    {
+                        <option value="@s" selected="@(Model.SoSao == s)">@s sao</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-sm-3 col-lg-2">
+                <label for="dgHienThi" class="form-label small fw-medium mb-1">Trạng thái</label>
+                <select id="dgHienThi" name="hienThi" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="true" selected="@(Model.HienThi == true)">Đang hiển thị</option>
+                    <option value="false" selected="@(Model.HienThi == false)">Đang ẩn</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-auto d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 flex-lg-grow-0">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Lọc</span>
+                </button>
+                @if (Model.CoBoLoc)
+                {
+                    <a asp-area="Admin" asp-controller="DanhGia" asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        <span>Đặt lại</span>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Danh sách đánh giá</span>
+        <span class="small text-muted">Tìm thấy <strong class="text-dark">@ds.TotalCount</strong> đánh giá</span>
+    </div>
+
+    @if (ds.Items.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <i class="bi bi-star fs-1 text-muted opacity-50 d-block mb-2" aria-hidden="true"></i>
+            <p class="text-muted mb-0">Không có đánh giá nào phù hợp.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 pk-price-table">
+                <thead>
+                    <tr>
+                        <th>Lịch hẹn &amp; Bệnh nhân</th>
+                        <th>Bác sĩ</th>
+                        <th>Đánh giá</th>
+                        <th>Ngày gửi</th>
+                        <th style="width: 130px;">Hiển thị</th>
+                        <th class="text-end" style="width: 140px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in ds.Items)
+                    {
+                        <tr class="@(item.HienThi ? "" : "table-light opacity-75")">
+                            <td>
+                                <div class="fw-bold text-primary">@item.MaLichHen</div>
+                                <div class="fw-semibold text-dark">@item.PatientName</div>
+                                <div class="small text-muted">@item.PatientCode • Khám @item.NgayHen.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">
+                                    <a href="/bac-si/@item.DoctorId" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
+                                        @item.DoctorDisplayName
+                                    </a>
+                                </div>
+                                <div class="small text-muted">@item.SpecialtyName</div>
+                            </td>
+                            <td style="max-width: 340px;">
+                                <div class="pk-rating-stars small mb-1" aria-label="@item.SoSao trên 5 sao">
+                                    @for (var i = 1; i <= 5; i++)
+                                    {
+                                        if (i <= item.SoSao)
+                                        {
+                                            <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-star text-secondary opacity-50" aria-hidden="true"></i>
+                                        }
+                                    }
+                                    <span class="ms-1 fw-semibold text-dark">@item.SoSao/5</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.NhanXet))
+                                {
+                                    <div class="small text-dark" style="white-space: pre-line;">@item.NhanXet</div>
+                                }
+                                else
+                                {
+                                    <div class="small text-muted fst-italic">Không có nhận xét</div>
+                                }
+                            </td>
+                            <td class="small text-nowrap text-muted">@item.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (item.HienThi)
+                                {
+                                    <span class="badge rounded-pill text-bg-success">Đang hiển thị</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-secondary">Đã ẩn</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form method="post" asp-area="Admin" asp-controller="DanhGia" asp-action="DoiTrangThai" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="hienThi" value="@(item.HienThi ? "false" : "true")" />
+                                    <input type="hidden" name="tuKhoa" value="@Model.TuKhoa" />
+                                    <input type="hidden" name="doctorId" value="@Model.DoctorId" />
+                                    <input type="hidden" name="soSao" value="@Model.SoSao" />
+                                    <input type="hidden" name="hienThiLoc" value="@(Model.HienThi?.ToString())" />
+                                    <input type="hidden" name="page" value="@ds.PageIndex" />
+                                    @if (item.HienThi)
+                                    {
+                                        <button type="submit"
+                                                class="btn btn-sm btn-danger"
+                                                data-confirm="Bạn có chắc chắn muốn ẩn đánh giá của bệnh nhân '@item.PatientName' cho lịch hẹn @item.MaLichHen? Điểm trung bình bác sĩ sẽ được tính lại."
+                                                data-confirm-title="Ẩn đánh giá"
+                                                data-confirm-btn="Ẩn đánh giá"
+                                                data-confirm-variant="danger">
+                                            <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                                            <span>Ẩn</span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit"
+                                                class="btn btn-sm btn-success"
+                                                data-confirm="Hiển thị lại đánh giá của bệnh nhân '@item.PatientName' trên trang công khai?"
+                                                data-confirm-title="Hiển thị đánh giá"
+                                                data-confirm-btn="Hiển thị"
+                                                data-confirm-variant="success">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
+                                            <span>Hiện</span>
+                                        </button>
+                                    }
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_AdminPaginationPartial" model="@(new AdminPaginationViewModel
+{
+    PageIndex = ds.PageIndex,
+    TotalPages = ds.TotalPages,
+    TotalCount = ds.TotalCount,
+    StartItem = ds.StartItem,
+    EndItem = ds.EndItem,
+    ItemLabel = "đánh giá",
+    Controller = "DanhGia",
+    RouteValues = new Dictionary<string, string?>
+    {
+        ["tuKhoa"] = Model.TuKhoa,
+        ["doctorId"] = Model.DoctorId?.ToString(),
+        ["soSao"] = Model.SoSao?.ToString(),
+        ["hienThi"] = Model.HienThi?.ToString()
+    }
+})" />
